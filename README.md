@@ -30,3 +30,10 @@ On startup, the API creates/updates the configured admin account in the `adminlo
 - `npm start` starts the API. Set `PORT`, `MONGODB_URI`, `MONGODB_DB`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in the server environment.
 
 The API provides event, public catalog, protected admin, and Razorpay checkout endpoints.
+
+## Deploy the API on Render
+
+- Push `render.yaml` to GitHub, then create a Blueprint in Render from this repository.
+- Add the secret values Render requests for MongoDB, admin login, and Razorpay. Never commit them to the repository.
+- Allow the Render service to reach the MongoDB Atlas cluster using the service's outbound IP addresses.
+- After deployment, configure the Vercel `/api/*` rewrite to forward requests to the Render service URL.

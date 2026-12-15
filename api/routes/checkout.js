@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { Router } from 'express';
 import { getDatabase } from '../db.js';
+import { getProductSize } from '../../shared/productSizes.js';
 
 const router = Router();
 
@@ -65,11 +66,13 @@ router.post('/webhook', async (request, response, next) => {
 });
 
 function validCustomer(customer) {
+  const phoneDigits = typeof customer?.phone === 'string' ? customer.phone.replace(/\D/g, '') : '';
   return customer &&
     typeof customer.name === 'string' && customer.name.trim().length >= 2 &&
     typeof customer.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) &&
-    typeof customer.phone === 'string' && /^[0-9+\-\s()]{8,20}$/.test(customer.phone) &&
+    typeof customer.phone === 'string' && /^[0-9+\-\s()]{8,20}$/.test(customer.phone) && phoneDigits.length >= 8 && phoneDigits.length <= 15 &&
     typeof customer.address === 'string' && customer.address.trim().length >= 6 &&
+    typeof customer.state === 'string' && customer.state.trim().length >= 2 &&
     typeof customer.city === 'string' && customer.city.trim().length >= 2 &&
     typeof customer.postalCode === 'string' && /^[A-Za-z0-9 -]{4,12}$/.test(customer.postalCode);
 }
@@ -90,34 +93,49 @@ router.post('/orders', async (request, response, next) => {
 
     const quantities = new Map();
     for (const item of rawItems) {
-      if (!item || !ObjectId.isValid(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
+      const size = getProductSize(item?.sizeId);
+      if (!item || !ObjectId.isValid(item.productId) || !size || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
         return response.status(400).json({ message: 'One or more cart items are invalid.' });
       }
       const id = item.productId.toString();
-      quantities.set(id, (quantities.get(id) || 0) + item.quantity);
-      if (quantities.get(id) > 20) {
+      const cartKey = `${id}:${size.id}`;
+      const cartItem = quantities.get(cartKey) || { productId: id, sizeId: size.id, quantity: 0 };
+      cartItem.quantity += item.quantity;
+      quantities.set(cartKey, cartItem);
+      if (cartItem.quantity > 20) {
         return response.status(400).json({ message: 'A cart item exceeds the maximum quantity of 20.' });
       }
     }
 
     const database = getDatabase();
+    const productIds = [...new Set([...quantities.values()].map((item) => item.productId))];
     const products = await database.collection('products').find({
-      _id: { $in: [...quantities.keys()].map((id) => new ObjectId(id)) },
+      _id: { $in: productIds.map((id) => new ObjectId(id)) },
       active: true,
       priceInPaise: { $gt: 0 },
     }).toArray();
 
-    if (products.length !== quantities.size) {
+    if (products.length !== productIds.length) {
       return response.status(400).json({ message: 'A product in your cart is no longer available.' });
     }
 
-    const items = products.map((product) => ({
-      productId: product._id.toString(),
-      name: product.name,
-      image: product.image,
-      quantity: quantities.get(product._id.toString()),
-      priceInPaise: product.priceInPaise,
-    }));
+    const productsById = new Map(products.map((product) => [product._id.toString(), product]));
+    const items = [...quantities.values()].map(({ productId, sizeId, quantity }) => {
+      const product = productsById.get(productId);
+      const size = getProductSize(sizeId);
+      return {
+        productId,
+        name: product.name,
+        image: product.image,
+        sizeId: size.id,
+        sizeLabel: size.label,
+        widthInches: size.widthInches,
+        heightInches: size.heightInches,
+        quantity,
+        priceInPaise: size.priceInPaise,
+        courierChargeInPaise: 0,
+      };
+    });
     const amountInPaise = items.reduce((total, item) => total + item.priceInPaise * item.quantity, 0);
     if (!Number.isSafeInteger(amountInPaise) || amountInPaise < 100) {
       return response.status(400).json({ message: "The order total is invalid or below Razorpay's minimum amount." });
@@ -150,11 +168,13 @@ router.post('/orders', async (request, response, next) => {
         email: customer.email.trim().toLowerCase(),
         phone: customer.phone.trim(),
         address: customer.address.trim(),
+        state: customer.state.trim(),
         city: customer.city.trim(),
         postalCode: customer.postalCode.trim(),
       },
       items,
       amountInPaise,
+      courierChargeInPaise: 0,
       currency: 'INR',
       status: 'payment_pending',
       razorpayOrderId: razorpayOrder.id,

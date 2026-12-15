@@ -1,6 +1,46 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Heart, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
 import AdminPage from './AdminPage.jsx';
+import { getProductSize, productSizes } from '../shared/productSizes.js';
+
+const indiaStatesAndCities = {
+  'Andaman and Nicobar Islands': ['Port Blair'],
+  'Andhra Pradesh': ['Amaravati', 'Guntur', 'Tirupati', 'Vijayawada', 'Visakhapatnam'],
+  'Arunachal Pradesh': ['Itanagar', 'Naharlagun', 'Tawang'],
+  Assam: ['Dibrugarh', 'Dispur', 'Guwahati', 'Silchar'],
+  Bihar: ['Bhagalpur', 'Gaya', 'Muzaffarpur', 'Patna'],
+  Chandigarh: ['Chandigarh'],
+  Chhattisgarh: ['Bhilai', 'Bilaspur', 'Raipur'],
+  'Dadra and Nagar Haveli and Daman and Diu': ['Daman', 'Silvassa'],
+  Delhi: ['Delhi', 'New Delhi'],
+  Goa: ['Margao', 'Panaji', 'Vasco da Gama'],
+  Gujarat: ['Ahmedabad', 'Gandhinagar', 'Rajkot', 'Surat', 'Vadodara'],
+  Haryana: ['Faridabad', 'Gurugram', 'Hisar', 'Panipat'],
+  'Himachal Pradesh': ['Dharamshala', 'Manali', 'Shimla'],
+  'Jammu and Kashmir': ['Jammu', 'Srinagar'],
+  Jharkhand: ['Dhanbad', 'Jamshedpur', 'Ranchi'],
+  Karnataka: ['Belagavi', 'Bengaluru', 'Hubballi', 'Mangaluru', 'Mysuru'],
+  Kerala: ['Kannur', 'Kochi', 'Kozhikode', 'Thiruvananthapuram', 'Thrissur'],
+  Ladakh: ['Kargil', 'Leh'],
+  Lakshadweep: ['Kavaratti'],
+  'Madhya Pradesh': ['Bhopal', 'Gwalior', 'Indore', 'Jabalpur', 'Ujjain'],
+  Maharashtra: ['Chhatrapati Sambhajinagar', 'Mumbai', 'Nagpur', 'Nashik', 'Pune'],
+  Manipur: ['Imphal'],
+  Meghalaya: ['Shillong', 'Tura'],
+  Mizoram: ['Aizawl'],
+  Nagaland: ['Dimapur', 'Kohima'],
+  Odisha: ['Bhubaneswar', 'Cuttack', 'Puri', 'Rourkela'],
+  Puducherry: ['Karaikal', 'Puducherry'],
+  Punjab: ['Amritsar', 'Chandigarh', 'Jalandhar', 'Ludhiana', 'Patiala'],
+  Rajasthan: ['Ajmer', 'Jaipur', 'Jodhpur', 'Kota', 'Udaipur'],
+  Sikkim: ['Gangtok'],
+  'Tamil Nadu': ['Chennai', 'Coimbatore', 'Dindigul', 'Erode', 'Madurai', 'Salem', 'Thanjavur', 'Thirumangalam', 'Tiruchirappalli', 'Tirunelveli', 'Vellore'],
+  Telangana: ['Hyderabad', 'Karimnagar', 'Nizamabad', 'Warangal'],
+  Tripura: ['Agartala'],
+  'Uttar Pradesh': ['Agra', 'Kanpur', 'Lucknow', 'Noida', 'Prayagraj', 'Varanasi'],
+  Uttarakhand: ['Dehradun', 'Haridwar', 'Nainital', 'Rishikesh'],
+  'West Bengal': ['Durgapur', 'Howrah', 'Kolkata', 'Siliguri'],
+};
 
 const initialCollections = [
   { name: 'Devotional', slug: 'devotional', image: '/devotional-collection.png', href: '/collections/devotional' },
@@ -14,15 +54,15 @@ const initialAdditionalCollections = [
 ];
 
 const cinemaProducts = [
-  { name: 'Vijay Gold-Framed Calendar Poster', image: '/vijay-gold-framed-calendar.png' },
-  { name: 'Ajith Kumar 2027 Calendar', image: '/ajith-2027-calendar.png' },
-  { name: 'Vijay 2027 Tamil Calendar Poster', image: '/vijay-2027-tamil-calendar.png' },
+  { id: 'preview-vijay-gold-framed-calendar', isPreview: true, name: 'Vijay Gold-Framed Calendar Poster', image: '/vijay-gold-framed-calendar.png' },
+  { id: 'preview-ajith-2027-calendar', isPreview: true, name: 'Ajith Kumar 2027 Calendar', image: '/ajith-2027-calendar.png' },
+  { id: 'preview-vijay-2027-calendar', isPreview: true, name: 'Vijay 2027 Tamil Calendar Poster', image: '/vijay-2027-tamil-calendar.png' },
 ];
 
 const devotionalProducts = [
-  { name: 'Ganesha 2027 Tamil Calendar Poster', image: '/ganesha-2027-calendar.png' },
-  { name: 'Saraswati Devotional Calendar 2027', image: '/saraswati-2027-calendar.png' },
-  { name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.png' },
+  { id: 'preview-ganesha-2027-calendar', isPreview: true, name: 'Ganesha 2027 Tamil Calendar Poster', image: '/ganesha-2027-calendar.png' },
+  { id: 'preview-saraswati-2027-calendar', isPreview: true, name: 'Saraswati Devotional Calendar 2027', image: '/saraswati-2027-calendar.png' },
+  { id: 'preview-vel-2027-calendar', isPreview: true, name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.png' },
 ];
 
 const fallbackCollectionPages = {
@@ -51,7 +91,12 @@ const rotatingCalendarImages = [
 function readCart() {
   try {
     const storedCart = JSON.parse(window.localStorage.getItem('epicframe-cart') || '[]');
-    return Array.isArray(storedCart) ? storedCart : [];
+    return Array.isArray(storedCart)
+      ? storedCart.map((item) => {
+          const size = getProductSize(item.sizeId) || productSizes[0];
+          return { ...item, sizeId: size.id, sizeLabel: size.label, priceInPaise: size.priceInPaise };
+        })
+      : [];
   } catch (error) {
     console.error('Could not read the saved cart:', error);
     return [];
@@ -64,6 +109,25 @@ function formatMoney(paise = 0) {
     currency: 'INR',
     maximumFractionDigits: 2,
   }).format(paise / 100);
+}
+
+function addProductToCart(items, product) {
+  const existing = items.find((item) => item.productId === product.id && item.sizeId === product.sizeId);
+  if (existing) {
+    return items.map((item) => item.productId === product.id && item.sizeId === product.sizeId
+      ? { ...item, quantity: Math.min(item.quantity + 1, 20) }
+      : item);
+  }
+  return [...items, {
+    productId: product.id,
+    name: product.name,
+    image: product.image,
+    priceInPaise: product.priceInPaise,
+    sizeId: product.sizeId,
+    sizeLabel: product.sizeLabel,
+    isPreview: product.isPreview === true,
+    quantity: 1,
+  }];
 }
 
 async function storefrontRequest(path, options = {}) {
@@ -112,6 +176,46 @@ function CollectionCard({ collection }) {
     <a className="collection-image-frame" href={collection.href} aria-label={`Open ${collection.name} collection`}>
       {image}
     </a>
+  );
+}
+
+function CollectionProductCard({ product, onAddToCart, onBuyNow }) {
+  const [selectedSizeId, setSelectedSizeId] = useState(productSizes[0].id);
+  const selectedSize = getProductSize(selectedSizeId) || productSizes[0];
+  const cartProduct = {
+    ...product,
+    sizeId: selectedSize.id,
+    sizeLabel: selectedSize.label,
+    priceInPaise: selectedSize.priceInPaise,
+  };
+
+  return (
+    <article className="collection-product-card">
+      <img src={product.image} alt={product.name} />
+      <div className="collection-product-copy">
+        <h2>{product.name}</h2>
+        <label className="collection-product-size">
+          Size (width × height)
+          <select value={selectedSizeId} onChange={(event) => setSelectedSizeId(event.target.value)}>
+            {productSizes.map((size) => (
+              <option key={size.id} value={size.id}>{size.label} — {formatMoney(size.priceInPaise)}</option>
+            ))}
+          </select>
+        </label>
+        <div className="collection-product-purchase">
+          <strong>{formatMoney(selectedSize.priceInPaise)}</strong>
+          <span className="collection-product-shipping">Free courier</span>
+          <div className="collection-product-actions">
+            <button className="collection-add-button" type="button" onClick={() => onAddToCart(cartProduct)}>
+              <ShoppingCart size={15} aria-hidden="true" /> Add to Cart
+            </button>
+            <button className="collection-buy-button" type="button" onClick={() => onBuyNow(cartProduct)}>
+              Buy Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -198,7 +302,7 @@ function StorefrontApp() {
   const [collectionProducts, setCollectionProducts] = useState(fallbackCollection?.products || []);
   const [catalogError, setCatalogError] = useState('');
   const [cart, setCart] = useState(readCart);
-  const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', city: '', postalCode: '' });
+  const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', state: '', city: '', postalCode: '' });
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [checkoutSuccess, setCheckoutSuccess] = useState('');
@@ -220,6 +324,7 @@ function StorefrontApp() {
     : null;
   const homePath = currentCollection || isCartPage ? '/' : '';
   const cartTotalInPaise = cart.reduce((total, item) => total + item.priceInPaise * item.quantity, 0);
+  const hasPreviewItems = cart.some((item) => item.isPreview);
 
   useEffect(() => {
     const desktopMenu = window.matchMedia('(min-width: 801px)');
@@ -279,40 +384,48 @@ function StorefrontApp() {
   }
 
   function addToCart(product) {
-    if (!product.id || !product.priceInPaise) {
+    if (!product.id || !product.priceInPaise || !product.sizeId) {
       showNotice('This preview product is not available for checkout yet.');
       return;
     }
-    setCart((items) => {
-      const existing = items.find((item) => item.productId === product.id);
-      if (existing) {
-        return items.map((item) => item.productId === product.id
-          ? { ...item, quantity: Math.min(item.quantity + 1, 20) }
-          : item);
-      }
-      return [...items, {
-        productId: product.id,
-        name: product.name,
-        image: product.image,
-        priceInPaise: product.priceInPaise,
-        quantity: 1,
-      }];
-    });
+    setCart((items) => addProductToCart(items, product));
     showNotice(`${product.name} added to your cart.`);
   }
 
-  function changeQuantity(productId, quantity) {
-    setCart((items) => items.map((item) => item.productId === productId
+  function buyNow(product) {
+    if (!product.id || !product.priceInPaise || !product.sizeId) {
+      showNotice('This preview product is not available for checkout yet.');
+      return;
+    }
+
+    const updatedCart = addProductToCart(cart, product);
+    try {
+      window.localStorage.setItem('epicframe-cart', JSON.stringify(updatedCart));
+    } catch (error) {
+      console.error('Could not save the cart before checkout:', error);
+      showNotice('Could not save your cart. Please try again.');
+      return;
+    }
+    setCart(updatedCart);
+    window.location.assign('/cart');
+  }
+
+  function changeQuantity(productId, sizeId, quantity) {
+    setCart((items) => items.map((item) => item.productId === productId && item.sizeId === sizeId
       ? { ...item, quantity: Math.max(1, Math.min(Number(quantity) || 1, 20)) }
       : item));
   }
 
-  function removeFromCart(productId) {
-    setCart((items) => items.filter((item) => item.productId !== productId));
+  function removeFromCart(productId, sizeId) {
+    setCart((items) => items.filter((item) => item.productId !== productId || item.sizeId !== sizeId));
   }
 
   async function beginCheckout(event) {
     event.preventDefault();
+    if (hasPreviewItems) {
+      setCheckoutError('Preview items cannot be paid for until the live product catalog is connected.');
+      return;
+    }
     setCheckoutLoading(true);
     setCheckoutError('');
     try {
@@ -320,7 +433,7 @@ function StorefrontApp() {
         method: 'POST',
         body: JSON.stringify({
           customer: checkoutDetails,
-          items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+          items: cart.map((item) => ({ productId: item.productId, sizeId: item.sizeId, quantity: item.quantity })),
         }),
       });
       setCart(paymentOrder.items);
@@ -441,13 +554,12 @@ function StorefrontApp() {
           {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
           <div className="collection-product-grid">
             {collectionProducts.map((product) => (
-              <article className="collection-product-card" key={product.id || product.name}>
-                <img src={product.image} alt={product.name} />
-                <div className="collection-product-copy">
-                  <h2>{product.name}</h2>
-                  {product.priceInPaise > 0 && <div className="collection-product-purchase"><strong>{formatMoney(product.priceInPaise)}</strong><button onClick={() => addToCart(product)}>Add to cart</button></div>}
-                </div>
-              </article>
+              <CollectionProductCard
+                key={product.id || product.name}
+                product={product}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+              />
             ))}
           </div>
           {!collectionProducts.length && <div className="catalog-empty"><h2>Products coming soon</h2><p>We are preparing this collection. Please check back soon.</p></div>}
@@ -465,9 +577,9 @@ function StorefrontApp() {
               <section className="cart-items-panel">
                 <h2>Your items <span>{cart.length}</span></h2>
                 {cart.map((item) => (
-                  <article className="cart-item" key={item.productId}>
+                  <article className="cart-item" key={`${item.productId}-${item.sizeId}`}>
                     <img src={item.image} alt={item.name} />
-                    <div className="cart-item-details"><h3>{item.name}</h3><span>{formatMoney(item.priceInPaise)} each</span><div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId)}>Remove</button></div></div>
+                    <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free courier</span><div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId, item.sizeId)}>Remove</button></div></div>
                     <strong className="cart-item-total">{formatMoney(item.priceInPaise * item.quantity)}</strong>
                   </article>
                 ))}
@@ -478,16 +590,19 @@ function StorefrontApp() {
                 <form onSubmit={beginCheckout}>
                   <label>Name<input autoComplete="name" value={checkoutDetails.name} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, name: event.target.value })} required minLength={2} /></label>
                   <label>Email<input type="email" autoComplete="email" value={checkoutDetails.email} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, email: event.target.value })} required /></label>
-                  <label>Phone<input type="tel" autoComplete="tel" value={checkoutDetails.phone} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, phone: event.target.value })} required minLength={8} /></label>
+                  <label>Mobile number<input type="tel" autoComplete="tel" inputMode="tel" pattern="[0-9+() -]{8,20}" title="Enter a valid mobile number" value={checkoutDetails.phone} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, phone: event.target.value })} required minLength={8} maxLength={20} /></label>
                   <label>Address<input autoComplete="street-address" value={checkoutDetails.address} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, address: event.target.value })} required minLength={6} /></label>
                   <div className="checkout-city-row">
-                    <label>City<input autoComplete="address-level2" value={checkoutDetails.city} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, city: event.target.value })} required minLength={2} /></label>
-                    <label>Postal code<input autoComplete="postal-code" value={checkoutDetails.postalCode} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, postalCode: event.target.value })} required minLength={4} /></label>
+                    <label>State<select autoComplete="address-level1" value={checkoutDetails.state} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, state: event.target.value, city: '' })} required><option value="">Select state</option>{Object.keys(indiaStatesAndCities).map((state) => <option key={state} value={state}>{state}</option>)}</select></label>
+                    <label>City<select autoComplete="address-level2" value={checkoutDetails.city} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, city: event.target.value })} required disabled={!checkoutDetails.state}><option value="">Select city</option>{(indiaStatesAndCities[checkoutDetails.state] || []).map((city) => <option key={city} value={city}>{city}</option>)}</select></label>
                   </div>
+                  <label>Postal code<input autoComplete="postal-code" value={checkoutDetails.postalCode} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, postalCode: event.target.value })} required minLength={4} /></label>
+                  <div className="checkout-courier-row"><span>Courier charges</span><strong>Free</strong></div>
                   <div className="checkout-total-row"><span>Order total</span><strong>{formatMoney(cartTotalInPaise)}</strong></div>
+                  {hasPreviewItems && <p className="checkout-preview-note" role="status">Preview checkout: payment is disabled until live products are available.</p>}
                   {checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}
-                  <button className="checkout-submit-button" type="submit" disabled={checkoutLoading}>{checkoutLoading ? 'Preparing secure payment…' : 'Pay securely with Razorpay'}</button>
-                  <p className="checkout-secure-note">Your payment is securely processed by Razorpay.</p>
+                  <button className="checkout-submit-button" type="submit" disabled={checkoutLoading || hasPreviewItems}>{checkoutLoading ? 'Preparing secure payment…' : hasPreviewItems ? 'Preview checkout' : 'Pay securely with Razorpay'}</button>
+                  <p className="checkout-secure-note">{hasPreviewItems ? 'Connect and publish products in the catalog to enable payment.' : 'Your payment is securely processed by Razorpay.'}</p>
                 </form>
               </section>
             </div>
