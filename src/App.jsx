@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
+import AdminPage from './AdminPage.jsx';
 
-const collections = [
-  { name: 'Devotional', image: '/devotional-collection.png', href: '/collections/devotional' },
-  { name: 'Vijay Cinema', image: '/cinema-collection-clean.png', href: '/collections/cinema' },
-  { name: 'Leaders', image: '/leaders-collection.png' },
+const initialCollections = [
+  { name: 'Devotional', slug: 'devotional', image: '/devotional-collection.png', href: '/collections/devotional' },
+  { name: 'Vijay Cinema', slug: 'cinema', image: '/cinema-collection-clean.png', href: '/collections/cinema' },
+  { name: 'Leaders', slug: 'leaders', image: '/leaders-collection.png', href: '/collections/leaders' },
 ];
 
-const additionalCollections = [
-  { name: 'Customised', image: '/customised-calendar-collection.png' },
-  { name: 'Corporate', image: '/corporate-collection.png' },
+const initialAdditionalCollections = [
+  { name: 'Customised', slug: 'customised', image: '/customised-calendar-collection.png', href: '/collections/customised' },
+  { name: 'Corporate', slug: 'corporate', image: '/corporate-collection.png', href: '/collections/corporate' },
 ];
 
 const cinemaProducts = [
@@ -24,20 +25,73 @@ const devotionalProducts = [
   { name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.png' },
 ];
 
-const collectionPages = {
-  '/collections/cinema': {
+const fallbackCollectionPages = {
+  cinema: {
     name: 'Vijay Cinema',
     heading: 'Vijay Cinema Collection',
     description: 'Explore our featured cinema calendar posters.',
     products: cinemaProducts,
   },
-  '/collections/devotional': {
+  devotional: {
     name: 'Devotional',
     heading: 'Devotional Collection',
     description: 'Explore our devotional calendars for 2027.',
     products: devotionalProducts,
   },
 };
+
+function readCart() {
+  try {
+    const storedCart = JSON.parse(window.localStorage.getItem('epicframe-cart') || '[]');
+    return Array.isArray(storedCart) ? storedCart : [];
+  } catch (error) {
+    console.error('Could not read the saved cart:', error);
+    return [];
+  }
+}
+
+function formatMoney(paise = 0) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(paise / 100);
+}
+
+async function storefrontRequest(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    ...options,
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.message || `The service returned ${response.status}.`);
+  }
+  return payload;
+}
+
+let razorpayScriptPromise;
+
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve();
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve();
+      script.onerror = () => {
+        razorpayScriptPromise = null;
+        reject(new Error('Razorpay checkout could not be loaded. Please try again.'));
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return razorpayScriptPromise;
+}
 
 function CollectionCard({ collection }) {
   const image = <img className="collection-image" src={collection.image} alt={`${collection.name} collection`} />;
@@ -62,12 +116,41 @@ function WhatsAppIcon({ className }) {
 }
 
 function App() {
-  const currentCollection = collectionPages[window.location.pathname.replace(/\/+$/, '')];
-  const homePath = currentCollection ? '/' : '';
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  return pathname === '/login05' ? <AdminPage /> : <StorefrontApp />;
+}
+
+function StorefrontApp() {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const collectionSlug = pathname.match(/^\/collections\/([a-z0-9-]+)$/)?.[1] || '';
+  const isCartPage = pathname === '/cart';
+  const fallbackCollection = fallbackCollectionPages[collectionSlug];
+  const [storeCollections, setStoreCollections] = useState([...initialCollections, ...initialAdditionalCollections]);
+  const [collectionProducts, setCollectionProducts] = useState(fallbackCollection?.products || []);
+  const [catalogError, setCatalogError] = useState('');
+  const [cart, setCart] = useState(readCart);
+  const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', city: '', postalCode: '' });
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [checkoutSuccess, setCheckoutSuccess] = useState('');
   const [notice, setNotice] = useState('');
   const [menuOpen, setMenuOpen] = useState(() => window.matchMedia('(min-width: 801px)').matches);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const foundCollection = storeCollections.find((collection) => collection.slug === collectionSlug);
+  const currentCollection = collectionSlug
+    ? foundCollection
+      ? {
+          ...foundCollection,
+          heading: `${foundCollection.name} Collection`,
+          description: foundCollection.description || 'Explore our collection of personalised calendar designs.',
+        }
+      : fallbackCollection
+        ? { ...fallbackCollection, slug: collectionSlug, image: '' }
+        : null
+    : null;
+  const homePath = currentCollection || isCartPage ? '/' : '';
+  const cartTotalInPaise = cart.reduce((total, item) => total + item.priceInPaise * item.quantity, 0);
 
   useEffect(() => {
     const desktopMenu = window.matchMedia('(min-width: 801px)');
@@ -76,12 +159,146 @@ function App() {
     return () => desktopMenu.removeEventListener('change', syncMenu);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    storefrontRequest('/api/catalog/collections')
+      .then((catalogCollections) => {
+        if (active) {
+          setStoreCollections(catalogCollections.map((collection) => ({
+            ...collection,
+            href: `/collections/${collection.slug}`,
+          })));
+        }
+      })
+      .catch((error) => {
+        if (active) setCatalogError(`Preview catalog: ${error.message}`);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!collectionSlug) return undefined;
+    let active = true;
+    const fallbackProducts = fallbackCollection?.products || [];
+    storefrontRequest(`/api/catalog/collections/${collectionSlug}/products`)
+      .then((products) => {
+        if (active) {
+          setCollectionProducts(products);
+          setCatalogError('');
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setCollectionProducts(fallbackProducts);
+          setCatalogError(`Preview catalog: ${error.message}`);
+        }
+      });
+    return () => { active = false; };
+  }, [collectionSlug]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('epicframe-cart', JSON.stringify(cart));
+    } catch (error) {
+      console.error('Could not save the cart:', error);
+    }
+  }, [cart]);
+
   function showNotice(message) {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 3500);
   }
 
-  const visibleCollectionRows = [collections, additionalCollections].map((row) =>
+  function addToCart(product) {
+    if (!product.id || !product.priceInPaise) {
+      showNotice('This preview product is not available for checkout yet.');
+      return;
+    }
+    setCart((items) => {
+      const existing = items.find((item) => item.productId === product.id);
+      if (existing) {
+        return items.map((item) => item.productId === product.id
+          ? { ...item, quantity: Math.min(item.quantity + 1, 20) }
+          : item);
+      }
+      return [...items, {
+        productId: product.id,
+        name: product.name,
+        image: product.image,
+        priceInPaise: product.priceInPaise,
+        quantity: 1,
+      }];
+    });
+    showNotice(`${product.name} added to your cart.`);
+  }
+
+  function changeQuantity(productId, quantity) {
+    setCart((items) => items.map((item) => item.productId === productId
+      ? { ...item, quantity: Math.max(1, Math.min(Number(quantity) || 1, 20)) }
+      : item));
+  }
+
+  function removeFromCart(productId) {
+    setCart((items) => items.filter((item) => item.productId !== productId));
+  }
+
+  async function beginCheckout(event) {
+    event.preventDefault();
+    setCheckoutLoading(true);
+    setCheckoutError('');
+    try {
+      const paymentOrder = await storefrontRequest('/api/checkout/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer: checkoutDetails,
+          items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        }),
+      });
+      setCart(paymentOrder.items);
+      await loadRazorpay();
+      const checkout = new window.Razorpay({
+        key: paymentOrder.keyId,
+        amount: paymentOrder.amount,
+        currency: paymentOrder.currency,
+        order_id: paymentOrder.razorpayOrderId,
+        name: 'EpicFramez',
+        description: `Order ${paymentOrder.orderNumber}`,
+        prefill: {
+          name: checkoutDetails.name,
+          email: checkoutDetails.email,
+          contact: checkoutDetails.phone,
+        },
+        handler: async (paymentResponse) => {
+          setCheckoutLoading(true);
+          setCheckoutError('');
+          try {
+            const verified = await storefrontRequest('/api/checkout/verify', {
+              method: 'POST',
+              body: JSON.stringify({ appOrderId: paymentOrder.appOrderId, ...paymentResponse }),
+            });
+            setCart([]);
+            setCheckoutSuccess(`Payment received. Your order number is ${verified.orderNumber}.`);
+          } catch (error) {
+            setCheckoutError(error.message);
+          } finally {
+            setCheckoutLoading(false);
+          }
+        },
+        modal: { ondismiss: () => setCheckoutLoading(false) },
+      });
+      checkout.on('payment.failed', (paymentResponse) => {
+        setCheckoutError(paymentResponse.error?.description || 'Payment was not completed. You can try again.');
+        setCheckoutLoading(false);
+      });
+      checkout.open();
+      setCheckoutLoading(false);
+    } catch (error) {
+      setCheckoutError(error.message);
+      setCheckoutLoading(false);
+    }
+  }
+
+  const visibleCollectionRows = [storeCollections.slice(0, 3), storeCollections.slice(3)].map((row) =>
     row.filter((collection) => collection.name.toLowerCase().includes(searchQuery.toLowerCase())),
   );
   const hasVisibleCollections = visibleCollectionRows.some((row) => row.length > 0);
@@ -124,8 +341,8 @@ function App() {
           <button aria-label="Search collections" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
             <Search size={21} />
           </button>
-          <button aria-label="Log in" onClick={() => showNotice('Login is coming soon.')}><UserRound size={21} /></button>
-          <button aria-label="Shopping cart" onClick={() => showNotice('Your cart is empty.')}><ShoppingCart size={23} /></button>
+          <a href="/login05" aria-label="Admin login"><UserRound size={21} /></a>
+          <a className="navbar-cart-link" href="/cart" aria-label={`Shopping cart, ${cart.length} items`}><ShoppingCart size={23} />{cart.length > 0 && <span>{cart.reduce((total, item) => total + item.quantity, 0)}</span>}</a>
         </div>
         {searchOpen && (
           <label className="header-search">
@@ -152,14 +369,60 @@ function App() {
             <h1>{currentCollection.heading}</h1>
             <p>{currentCollection.description}</p>
           </header>
+          {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
           <div className="collection-product-grid">
-            {currentCollection.products.map((product) => (
-              <article className="collection-product-card" key={product.name}>
+            {collectionProducts.map((product) => (
+              <article className="collection-product-card" key={product.id || product.name}>
                 <img src={product.image} alt={product.name} />
-                <div className="collection-product-copy"><h2>{product.name}</h2></div>
+                <div className="collection-product-copy">
+                  <h2>{product.name}</h2>
+                  {product.priceInPaise > 0 && <div className="collection-product-purchase"><strong>{formatMoney(product.priceInPaise)}</strong><button onClick={() => addToCart(product)}>Add to cart</button></div>}
+                </div>
               </article>
             ))}
           </div>
+          {!collectionProducts.length && <div className="catalog-empty"><h2>Products coming soon</h2><p>We are preparing this collection. Please check back soon.</p></div>}
+        </main>
+      ) : isCartPage ? (
+        <main className="cart-page">
+          <nav className="collection-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><strong>Your cart</strong></nav>
+          <header className="cart-page-heading"><p className="eyebrow">EPICFRAMEZ CHECKOUT</p><h1>Your cart</h1><p>Review your favourites and enter delivery details to continue.</p></header>
+          {checkoutSuccess ? (
+            <section className="checkout-success"><CheckCircle2 size={32} /><h2>Thank you for your order!</h2><p>{checkoutSuccess}</p><a href="/">Continue shopping</a></section>
+          ) : cart.length === 0 ? (
+            <section className="cart-empty"><ShoppingCart size={30} /><h2>Your cart is waiting</h2><p>Add a published product to get started.</p><a href="/#collections">Explore collections</a></section>
+          ) : (
+            <div className="cart-layout">
+              <section className="cart-items-panel">
+                <h2>Your items <span>{cart.length}</span></h2>
+                {cart.map((item) => (
+                  <article className="cart-item" key={item.productId}>
+                    <img src={item.image} alt={item.name} />
+                    <div className="cart-item-details"><h3>{item.name}</h3><span>{formatMoney(item.priceInPaise)} each</span><div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId)}>Remove</button></div></div>
+                    <strong className="cart-item-total">{formatMoney(item.priceInPaise * item.quantity)}</strong>
+                  </article>
+                ))}
+                <a className="cart-continue-link" href="/#collections">← Continue shopping</a>
+              </section>
+              <section className="checkout-panel">
+                <h2>Delivery details</h2>
+                <form onSubmit={beginCheckout}>
+                  <label>Name<input autoComplete="name" value={checkoutDetails.name} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, name: event.target.value })} required minLength={2} /></label>
+                  <label>Email<input type="email" autoComplete="email" value={checkoutDetails.email} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, email: event.target.value })} required /></label>
+                  <label>Phone<input type="tel" autoComplete="tel" value={checkoutDetails.phone} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, phone: event.target.value })} required minLength={8} /></label>
+                  <label>Address<input autoComplete="street-address" value={checkoutDetails.address} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, address: event.target.value })} required minLength={6} /></label>
+                  <div className="checkout-city-row">
+                    <label>City<input autoComplete="address-level2" value={checkoutDetails.city} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, city: event.target.value })} required minLength={2} /></label>
+                    <label>Postal code<input autoComplete="postal-code" value={checkoutDetails.postalCode} onChange={(event) => setCheckoutDetails({ ...checkoutDetails, postalCode: event.target.value })} required minLength={4} /></label>
+                  </div>
+                  <div className="checkout-total-row"><span>Order total</span><strong>{formatMoney(cartTotalInPaise)}</strong></div>
+                  {checkoutError && <p className="checkout-error" role="alert">{checkoutError}</p>}
+                  <button className="checkout-submit-button" type="submit" disabled={checkoutLoading}>{checkoutLoading ? 'Preparing secure payment…' : 'Pay securely with Razorpay'}</button>
+                  <p className="checkout-secure-note">Your payment is securely processed by Razorpay.</p>
+                </form>
+              </section>
+            </div>
+          )}
         </main>
       ) : (
         <>
@@ -173,6 +436,7 @@ function App() {
           </section>
           <section className="collection-section" id="collections" aria-labelledby="collections-heading">
             <h2 id="collections-heading">Our Collections</h2>
+            {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
             <div className="collection-grid collection-grid-primary">
               {visibleCollectionRows[0].map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
             </div>
@@ -201,11 +465,7 @@ function App() {
           </nav>
           <nav className="footer-column footer-collections" aria-label="Our collections">
             <h2>Collections</h2>
-            <a href="/collections/devotional">Devotional</a>
-            <a href="/collections/cinema">Vijay Cinema</a>
-            <a href={`${homePath}#collections`}>Leaders</a>
-            <a href={`${homePath}#collections`}>Customised</a>
-            <a href={`${homePath}#collections`}>Corporate</a>
+            {storeCollections.map((collection) => <a href={collection.href} key={collection.slug}>{collection.name}</a>)}
           </nav>
           <div className="footer-social-block">
             <span className="footer-note"><Sparkles size={14} /> Made for your kind of special moments</span>

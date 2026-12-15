@@ -12,7 +12,7 @@ export async function connectToDatabase() {
 
   client = new MongoClient(uri);
   await client.connect();
-  database = client.db(process.env.MONGODB_DB || 'epicframe_calendar');
+  database = client.db(process.env.MONGODB_DB || 'epiicframe');
   return database;
 }
 
