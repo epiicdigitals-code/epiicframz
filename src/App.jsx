@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Heart, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
 import AdminPage from './AdminPage.jsx';
 
 const initialCollections = [
@@ -39,6 +39,14 @@ const fallbackCollectionPages = {
     products: devotionalProducts,
   },
 };
+
+const rotatingCalendarImages = [
+  { src: '/calendar-rotation-2026.webp', alt: 'Tamil calendar for 2026' },
+  { src: '/calendar-rotation-2027.webp', alt: 'Tamil calendar for 2027' },
+  { src: '/calendar-rotation-2028.webp', alt: 'Tamil calendar for 2028' },
+  { src: '/calendar-rotation-2029.webp', alt: 'Tamil calendar for 2029' },
+  { src: '/calendar-rotation-colorful.webp', alt: 'Tamil calendar with colorful daily details' },
+];
 
 function readCart() {
   try {
@@ -104,6 +112,66 @@ function CollectionCard({ collection }) {
     <a className="collection-image-frame" href={collection.href} aria-label={`Open ${collection.name} collection`}>
       {image}
     </a>
+  );
+}
+
+function CalendarRotation() {
+  const [activeImage, setActiveImage] = useState(0);
+  const [motion, setMotion] = useState('center');
+
+  useEffect(() => {
+    let exitTimeoutId;
+    let animationFrameId;
+    const intervalId = window.setInterval(() => {
+      setMotion('leaving');
+      exitTimeoutId = window.setTimeout(() => {
+        setActiveImage((currentImage) => (currentImage + 1) % rotatingCalendarImages.length);
+        setMotion('entering');
+        animationFrameId = window.requestAnimationFrame(() => {
+          animationFrameId = window.requestAnimationFrame(() => setMotion('center'));
+        });
+      }, 750);
+    }, 4500);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(exitTimeoutId);
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  const calendar = rotatingCalendarImages[activeImage];
+
+  return (
+    <section className="calendar-rotation" aria-label="Featured rotating calendars">
+      <div className="calendar-rotation-heading">
+        <h2>One Calendar for a Lifetime</h2>
+        <div className="calendar-rotation-heading-underline" aria-hidden="true">
+          <span />
+          <Heart size={16} fill="currentColor" />
+          <span />
+        </div>
+      </div>
+      <div className="calendar-rotation-copy">
+        <p className="calendar-rotation-eyebrow">MADE TO LAST</p>
+        <h3>One Frame. A New Calendar Every Year.</h3>
+        <p>Buy your frame once, then change only the calendar each year.</p>
+        <a className="calendar-rotation-cta" href="/#collections">
+          SHOP NOW <ArrowRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <div className="calendar-rotation-template">
+        <img className="calendar-rotation-template-image" src="/calendar-rotation-brand.png" alt="EpicFramez" />
+        <div className="calendar-rotation-slot">
+          <img
+            key={calendar.src}
+            className={`calendar-rotation-artwork calendar-rotation-artwork-${motion}`}
+            src={calendar.src}
+            alt={calendar.alt}
+          />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -440,6 +508,7 @@ function StorefrontApp() {
             <div className="collection-grid collection-grid-primary">
               {visibleCollectionRows[0].map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
             </div>
+            <CalendarRotation />
             {visibleCollectionRows[1].length > 0 && (
               <div className={`collection-grid collection-grid-secondary ${visibleCollectionRows[1].length === 1 ? 'collection-grid-single' : ''}`}>
                 {visibleCollectionRows[1].map((collection) => <CollectionCard key={collection.name} collection={collection} />)}

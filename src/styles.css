@@ -194,6 +194,30 @@ button { cursor: pointer; }
 .collection-image-frame[href]:hover { box-shadow: 0 8px 24px #29231318; }
 .collection-image-frame[href]:focus-visible { outline: 3px solid #d5bd00; outline-offset: 4px; }
 .collection-empty { grid-column: 1 / -1; margin: 12px 0; color: #77766f; }
+.calendar-rotation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 384px); align-items: center; gap: clamp(24px, 6vw, 72px); width: min(100%, 960px); margin: 34px auto 0; padding: 0 24px; text-align: left; }
+.calendar-rotation-heading { grid-column: 1 / -1; display: grid; justify-items: center; gap: 9px; margin-bottom: 4px; text-align: center; }
+.calendar-rotation-heading h2 { margin: 0; color: #201f1a; font-family: Manrope, sans-serif; font-size: clamp(30px, 3.5vw, 42px); font-weight: 800; letter-spacing: -1.2px; }
+.calendar-rotation-heading-underline { display: flex; align-items: center; gap: 9px; color: #d84c62; }
+.calendar-rotation-heading-underline span { width: 42px; height: 1px; background: currentColor; }
+.calendar-rotation-copy { max-width: 400px; }
+.calendar-rotation-eyebrow { margin: 0 0 12px; color: #a99a29; font-size: 11px; font-weight: 800; letter-spacing: 1.8px; }
+.calendar-rotation-copy h3 { margin: 0; color: #201f1a; font-family: Manrope, sans-serif; font-size: clamp(26px, 3.2vw, 40px); font-weight: 800; letter-spacing: -1.2px; line-height: 1.15; }
+.calendar-rotation-copy > p:not(.calendar-rotation-eyebrow) { margin: 16px 0 22px; color: #77766f; font-size: 15px; line-height: 1.65; }
+.calendar-rotation-cta { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; background: #e8cd00; color: #17160f; font-size: 12px; font-weight: 800; letter-spacing: .7px; text-decoration: none; transition: background-color 160ms ease, transform 160ms ease; }
+.calendar-rotation-cta:hover { transform: translateY(-2px); background: #f2d900; }
+.calendar-rotation-cta:focus-visible { outline: 3px solid #17160f; outline-offset: 3px; }
+.calendar-rotation-template { position: relative; width: 100%; aspect-ratio: 1 / 2; overflow: hidden; }
+.calendar-rotation-template-image { display: block; width: 100%; height: 100%; }
+.calendar-rotation-slot { position: absolute; top: 71.9%; right: 8.2%; bottom: 4.4%; left: 8.2%; display: grid; place-items: center; overflow: hidden; background: #fff; }
+.calendar-rotation-artwork { display: block; width: 100%; height: 100%; object-fit: contain; transform: translateY(-8px); transition: transform 700ms ease-in-out; }
+.calendar-rotation-artwork-leaving { transform: translate(-110%, -8px); }
+.calendar-rotation-artwork-entering { transform: translate(110%, -8px); transition: none; }
+@media (prefers-reduced-motion: reduce) { .calendar-rotation-artwork { transition-duration: 1ms; } }
+@media (max-width: 700px) {
+  .calendar-rotation { grid-template-columns: minmax(0, 1fr); max-width: 432px; gap: 24px; }
+  .calendar-rotation-heading { display: none; }
+  .calendar-rotation-copy { text-align: center; }
+}
 .product-collection-page { max-width: 1200px; min-height: calc(100vh - 135px); margin: 0 auto; padding: 34px 28px 64px; }
 .collection-breadcrumbs { display: flex; align-items: center; gap: 9px; color: #9a988e; font-size: 12px; }
 .collection-breadcrumbs a { color: inherit; text-decoration: none; }
