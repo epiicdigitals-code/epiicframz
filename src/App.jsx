@@ -118,6 +118,7 @@ function CollectionCard({ collection }) {
 function CalendarRotation() {
   const [activeImage, setActiveImage] = useState(0);
   const [motion, setMotion] = useState('center');
+  const [isTamil, setIsTamil] = useState(false);
 
   useEffect(() => {
     let exitTimeoutId;
@@ -143,9 +144,9 @@ function CalendarRotation() {
   const calendar = rotatingCalendarImages[activeImage];
 
   return (
-    <section className="calendar-rotation" aria-label="Featured rotating calendars">
+    <section className="calendar-rotation" lang={isTamil ? 'ta' : 'en'} aria-label="Featured rotating calendars">
       <div className="calendar-rotation-heading">
-        <h2>One Calendar for a Lifetime</h2>
+        <h2>{isTamil ? 'வாழ்நாள் முழுவதற்கும் ஒரு காலண்டர்' : 'One Calendar for a Lifetime'}</h2>
         <div className="calendar-rotation-heading-underline" aria-hidden="true">
           <span />
           <Heart size={16} fill="currentColor" />
@@ -153,12 +154,12 @@ function CalendarRotation() {
         </div>
       </div>
       <div className="calendar-rotation-copy">
-        <p className="calendar-rotation-eyebrow">MADE TO LAST</p>
-        <h3>One Frame. A New Calendar Every Year.</h3>
-        <p>Buy your frame once, then change only the calendar each year.</p>
-        <a className="calendar-rotation-cta" href="/#collections">
-          SHOP NOW <ArrowRight size={16} aria-hidden="true" />
-        </a>
+        <p className="calendar-rotation-eyebrow">{isTamil ? 'நீண்ட காலம் நிலைக்கும்' : 'MADE TO LAST'}</p>
+        <h3>{isTamil ? 'ஒரே ஃபிரேம். ஒவ்வொரு ஆண்டும் புதிய காலண்டர்.' : 'One Frame. A New Calendar Every Year.'}</h3>
+        <p>{isTamil ? 'ஃபிரேமை ஒருமுறை வாங்குங்கள்; ஒவ்வொரு ஆண்டும் காலண்டரை மட்டும் மாற்றுங்கள்.' : 'Buy your frame once, then change only the calendar each year.'}</p>
+        <button className="calendar-rotation-cta" type="button" aria-pressed={isTamil} onClick={() => setIsTamil((current) => !current)}>
+          {isTamil ? 'Translate to English' : 'Translate in Tamil'} <ArrowRight size={16} aria-hidden="true" />
+        </button>
       </div>
       <div className="calendar-rotation-template">
         <img className="calendar-rotation-template-image" src="/calendar-rotation-brand.png" alt="EpicFramez" />

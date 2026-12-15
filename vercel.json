@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/collections/:path*",
+      "destination": "/"
+    },
+    {
+      "source": "/cart",
+      "destination": "/"
+    },
+    {
+      "source": "/login05",
+      "destination": "/"
+    }
+  ]
+}
