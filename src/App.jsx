@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Heart, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
 import AccountPage from './AccountPage.jsx';
 import AdminPage from './AdminPage.jsx';
@@ -326,6 +326,7 @@ function StorefrontApp() {
   const [menuOpen, setMenuOpen] = useState(() => window.matchMedia('(min-width: 801px)').matches);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const lastMenuToggleAt = useRef(0);
   const foundCollection = storeCollections.find((collection) => collection.slug === collectionSlug);
   const currentCollection = collectionSlug
     ? foundCollection
@@ -348,6 +349,17 @@ function StorefrontApp() {
     desktopMenu.addEventListener('change', syncMenu);
     return () => desktopMenu.removeEventListener('change', syncMenu);
   }, []);
+
+  function toggleMenu(event) {
+    const now = Date.now();
+    if (event.detail > 1 || now - lastMenuToggleAt.current < 600) return;
+    lastMenuToggleAt.current = now;
+    setMenuOpen((open) => !open);
+  }
+
+  function closeMenuOnMobile() {
+    if (window.matchMedia('(max-width: 800px)').matches) setMenuOpen(false);
+  }
 
   useEffect(() => {
     let active = true;
@@ -541,7 +553,7 @@ function StorefrontApp() {
         <div className="navbar-brand-group">
           <button
             className="nav-menu-toggle"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={toggleMenu}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
             aria-controls="site-navigation"
@@ -553,10 +565,10 @@ function StorefrontApp() {
           </a>
         </div>
         <nav className={`brand-links ${menuOpen ? 'brand-links-open' : ''}`} id="site-navigation" aria-label="Site navigation">
-          <a href={`${homePath}#home`} onClick={() => setMenuOpen(false)}>HOME</a>
-          <a href={`${homePath}#collections`} onClick={() => setMenuOpen(false)}>PRODUCTS</a>
-          <a href={`${homePath}#about-epicframe`} onClick={() => setMenuOpen(false)}>ABOUT</a>
-          <button onClick={() => { setMenuOpen(false); showNotice('Thanks for getting in touch with EpicFramez!'); }}>CONTACT</button>
+          <a href={`${homePath}#home`} onClick={closeMenuOnMobile}>HOME</a>
+          <a href={`${homePath}#collections`} onClick={closeMenuOnMobile}>PRODUCTS</a>
+          <a href={`${homePath}#about-epicframe`} onClick={closeMenuOnMobile}>ABOUT</a>
+          <button onClick={() => { closeMenuOnMobile(); showNotice('Thanks for getting in touch with EpicFramez!'); }}>CONTACT</button>
         </nav>
         <div className="navbar-actions">
           <button aria-label="Search products or collections" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
