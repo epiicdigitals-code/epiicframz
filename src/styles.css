@@ -234,6 +234,7 @@ button { cursor: pointer; }
 .calendar-rotation-artwork-leaving { transform: translate(-110%, -8px); }
 .calendar-rotation-artwork-entering { transform: translate(110%, -8px); transition: none; }
 @media (prefers-reduced-motion: reduce) { .calendar-rotation-artwork { transition-duration: 1ms; } }
+@media (min-width: 801px) { .nav-menu-toggle { display: none; } }
 @media (max-width: 700px) {
   .calendar-rotation { grid-template-columns: minmax(0, 1fr); max-width: 432px; gap: 20px; padding: 0 16px; }
   .calendar-rotation-heading { display: none; }
