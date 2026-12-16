@@ -270,7 +270,6 @@ button { cursor: pointer; }
 .collection-product-actions .collection-buy-button { background: #e8cd00; }
 .collection-product-actions button:hover:not(:disabled) { background: #f3dc16; }
 .collection-product-actions button:disabled { border-color: #e6e4da; background: #f4f3ef; color: #9c9a91; cursor: not-allowed; }
-.catalog-notice { margin: 0 auto 18px; color: #8a7900; font-size: 11px; text-align: center; }
 .catalog-empty { margin: 34px auto; color: #77766f; text-align: center; }
 .catalog-empty h2 { margin: 0 0 7px; color: #37352d; font-family: Manrope, sans-serif; font-size: 18px; }
 .catalog-empty p { margin: 0; font-size: 12px; }

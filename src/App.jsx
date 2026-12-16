@@ -316,7 +316,6 @@ function StorefrontApp() {
     ...cinemaProducts.map((product) => ({ ...product, collectionSlug: 'cinema' })),
     ...devotionalProducts.map((product) => ({ ...product, collectionSlug: 'devotional' })),
   ]);
-  const [catalogError, setCatalogError] = useState('');
   const [cart, setCart] = useState(readCart);
   const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', state: '', city: '', postalCode: '' });
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -373,7 +372,7 @@ function StorefrontApp() {
         }
       })
       .catch((error) => {
-        if (active) setCatalogError(`Preview catalog: ${error.message}`);
+        if (active) console.error('Could not load catalog collections:', error);
       });
     return () => { active = false; };
   }, []);
@@ -385,7 +384,7 @@ function StorefrontApp() {
         if (active) setSearchProducts(products);
       })
       .catch((error) => {
-        if (active) setCatalogError(`Preview catalog: ${error.message}`);
+        if (active) console.error('Could not load catalog products for search:', error);
       });
     return () => { active = false; };
   }, []);
@@ -404,7 +403,7 @@ function StorefrontApp() {
       .catch((error) => {
         if (active) {
           setCollectionProducts(fallbackProducts);
-          setCatalogError(`Preview catalog: ${error.message}`);
+          console.error(`Could not load products for collection "${collectionSlug}":`, error);
         }
       });
     return () => { active = false; };
@@ -634,7 +633,6 @@ function StorefrontApp() {
             <h1>{currentCollection.heading}</h1>
             <p>{currentCollection.description}</p>
           </header>
-          {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
           <div className="collection-product-grid">
             {collectionProducts.map((product, index) => (
               <CollectionProductCard
@@ -706,7 +704,6 @@ function StorefrontApp() {
           </section>
           <section className="collection-section" id="collections" aria-labelledby="collections-heading">
             <h2 id="collections-heading">Our Collections</h2>
-            {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
             <div className="collection-grid collection-grid-primary">
               {storeCollections.slice(0, 3).map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
             </div>
