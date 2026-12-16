@@ -21,6 +21,19 @@ router.get('/collections', async (_request, response, next) => {
   }
 });
 
+router.get('/products', async (_request, response, next) => {
+  try {
+    const products = await getDatabase()
+      .collection('products')
+      .find({ active: true, priceInPaise: { $gt: 0 } })
+      .sort({ name: 1 })
+      .toArray();
+    response.json(products.map(serialize));
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get('/collections/:slug/products', async (request, response, next) => {
   try {
     const database = getDatabase();

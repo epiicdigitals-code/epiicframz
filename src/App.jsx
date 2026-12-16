@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Heart, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
+import AccountPage from './AccountPage.jsx';
 import AdminPage from './AdminPage.jsx';
 import { getProductSize, productSizes } from '../shared/productSizes.js';
 
@@ -43,26 +44,26 @@ const indiaStatesAndCities = {
 };
 
 const initialCollections = [
-  { name: 'Devotional', slug: 'devotional', image: '/devotional-collection.png', href: '/collections/devotional' },
-  { name: 'Vijay Cinema', slug: 'cinema', image: '/cinema-collection-clean.png', href: '/collections/cinema' },
-  { name: 'Leaders', slug: 'leaders', image: '/leaders-collection.png', href: '/collections/leaders' },
+  { name: 'Devotional', slug: 'devotional', image: '/devotional-collection.webp', href: '/collections/devotional' },
+  { name: 'Vijay Cinema', slug: 'cinema', image: '/cinema-collection-clean.webp', href: '/collections/cinema' },
+  { name: 'Leaders', slug: 'leaders', image: '/leaders-collection.webp', href: '/collections/leaders' },
 ];
 
 const initialAdditionalCollections = [
-  { name: 'Customised', slug: 'customised', image: '/customised-calendar-collection.png', href: '/collections/customised' },
-  { name: 'Corporate', slug: 'corporate', image: '/corporate-collection.png', href: '/collections/corporate' },
+  { name: 'Customised', slug: 'customised', image: '/customised-calendar-collection.webp', href: '/collections/customised' },
+  { name: 'Corporate', slug: 'corporate', image: '/corporate-collection.webp', href: '/collections/corporate' },
 ];
 
 const cinemaProducts = [
-  { id: 'preview-vijay-gold-framed-calendar', isPreview: true, name: 'Vijay Gold-Framed Calendar Poster', image: '/vijay-gold-framed-calendar.png' },
-  { id: 'preview-ajith-2027-calendar', isPreview: true, name: 'Ajith Kumar 2027 Calendar', image: '/ajith-2027-calendar.png' },
-  { id: 'preview-vijay-2027-calendar', isPreview: true, name: 'Vijay 2027 Tamil Calendar Poster', image: '/vijay-2027-tamil-calendar.png' },
+  { id: 'preview-vijay-gold-framed-calendar', isPreview: true, name: 'Vijay Gold-Framed Calendar Poster', image: '/vijay-gold-framed-calendar.webp' },
+  { id: 'preview-ajith-2027-calendar', isPreview: true, name: 'Ajith Kumar 2027 Calendar', image: '/ajith-2027-calendar.webp' },
+  { id: 'preview-vijay-2027-calendar', isPreview: true, name: 'Vijay 2027 Tamil Calendar Poster', image: '/vijay-2027-tamil-calendar.webp' },
 ];
 
 const devotionalProducts = [
-  { id: 'preview-ganesha-2027-calendar', isPreview: true, name: 'Ganesha 2027 Tamil Calendar Poster', image: '/ganesha-2027-calendar.png' },
-  { id: 'preview-saraswati-2027-calendar', isPreview: true, name: 'Saraswati Devotional Calendar 2027', image: '/saraswati-2027-calendar.png' },
-  { id: 'preview-vel-2027-calendar', isPreview: true, name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.png' },
+  { id: 'preview-ganesha-2027-calendar', isPreview: true, name: 'Ganesha 2027 Tamil Calendar Poster', image: '/ganesha-2027-calendar.webp' },
+  { id: 'preview-saraswati-2027-calendar', isPreview: true, name: 'Saraswati Devotional Calendar 2027', image: '/saraswati-2027-calendar.webp' },
+  { id: 'preview-vel-2027-calendar', isPreview: true, name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.webp' },
 ];
 
 const fallbackCollectionPages = {
@@ -166,7 +167,7 @@ function loadRazorpay() {
 }
 
 function CollectionCard({ collection }) {
-  const image = <img className="collection-image" src={collection.image} alt={`${collection.name} collection`} />;
+  const image = <img className="collection-image" src={collection.image} alt={`${collection.name} collection`} loading="lazy" decoding="async" />;
 
   if (!collection.href) {
     return <div className="collection-image-frame">{image}</div>;
@@ -179,7 +180,7 @@ function CollectionCard({ collection }) {
   );
 }
 
-function CollectionProductCard({ product, onAddToCart, onBuyNow }) {
+function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
   const [selectedSizeId, setSelectedSizeId] = useState(productSizes[0].id);
   const selectedSize = getProductSize(selectedSizeId) || productSizes[0];
   const cartProduct = {
@@ -191,7 +192,13 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow }) {
 
   return (
     <article className="collection-product-card">
-      <img src={product.image} alt={product.name} />
+      <img
+        src={product.image}
+        alt={product.name}
+        loading={isPriority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchpriority={isPriority ? 'high' : 'auto'}
+      />
       <div className="collection-product-copy">
         <h2>{product.name}</h2>
         <label className="collection-product-size">
@@ -266,13 +273,16 @@ function CalendarRotation() {
         </button>
       </div>
       <div className="calendar-rotation-template">
-        <img className="calendar-rotation-template-image" src="/calendar-rotation-brand.png" alt="EpicFramez" />
+        <img className="calendar-rotation-template-image" src="/calendar-rotation-brand.webp" alt="EpicFramez" loading="lazy" decoding="async" />
         <div className="calendar-rotation-slot">
           <img
             key={calendar.src}
             className={`calendar-rotation-artwork calendar-rotation-artwork-${motion}`}
             src={calendar.src}
             alt={calendar.alt}
+            width="768"
+            height="512"
+            decoding="async"
           />
         </div>
       </div>
@@ -290,7 +300,9 @@ function WhatsAppIcon({ className }) {
 
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  return pathname === '/login05' ? <AdminPage /> : <StorefrontApp />;
+  if (pathname === '/login05') return <AdminPage />;
+  if (pathname === '/account') return <AccountPage />;
+  return <StorefrontApp />;
 }
 
 function StorefrontApp() {
@@ -300,6 +312,10 @@ function StorefrontApp() {
   const fallbackCollection = fallbackCollectionPages[collectionSlug];
   const [storeCollections, setStoreCollections] = useState([...initialCollections, ...initialAdditionalCollections]);
   const [collectionProducts, setCollectionProducts] = useState(fallbackCollection?.products || []);
+  const [searchProducts, setSearchProducts] = useState([
+    ...cinemaProducts.map((product) => ({ ...product, collectionSlug: 'cinema' })),
+    ...devotionalProducts.map((product) => ({ ...product, collectionSlug: 'devotional' })),
+  ]);
   const [catalogError, setCatalogError] = useState('');
   const [cart, setCart] = useState(readCart);
   const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', state: '', city: '', postalCode: '' });
@@ -343,6 +359,18 @@ function StorefrontApp() {
             href: `/collections/${collection.slug}`,
           })));
         }
+      })
+      .catch((error) => {
+        if (active) setCatalogError(`Preview catalog: ${error.message}`);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    storefrontRequest('/api/catalog/products')
+      .then((products) => {
+        if (active) setSearchProducts(products);
       })
       .catch((error) => {
         if (active) setCatalogError(`Preview catalog: ${error.message}`);
@@ -480,10 +508,21 @@ function StorefrontApp() {
     }
   }
 
-  const visibleCollectionRows = [storeCollections.slice(0, 3), storeCollections.slice(3)].map((row) =>
-    row.filter((collection) => collection.name.toLowerCase().includes(searchQuery.toLowerCase())),
-  );
-  const hasVisibleCollections = visibleCollectionRows.some((row) => row.length > 0);
+  const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
+  const searchTerms = normalizedSearchQuery.split(/\s+/).filter(Boolean);
+  const visibleSearchCollections = normalizedSearchQuery
+    ? storeCollections.filter((collection) => {
+        const collectionName = collection.name.toLocaleLowerCase();
+        return searchTerms.every((term) => collectionName.includes(term));
+      })
+    : [];
+  const visibleSearchProducts = normalizedSearchQuery
+    ? searchProducts.filter((product) => {
+        const collection = storeCollections.find((item) => item.slug === product.collectionSlug);
+        const searchableText = `${product.name} ${product.description || ''} ${product.collectionSlug || ''} ${collection?.name || ''}`.toLocaleLowerCase();
+        return searchTerms.every((term) => searchableText.includes(term));
+      })
+    : [];
 
   return (
     <div className="site-shell min-h-screen text-stone-900" id="home">
@@ -520,10 +559,10 @@ function StorefrontApp() {
           <button onClick={() => { setMenuOpen(false); showNotice('Thanks for getting in touch with EpicFramez!'); }}>CONTACT</button>
         </nav>
         <div className="navbar-actions">
-          <button aria-label="Search collections" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
+          <button aria-label="Search products or collections" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
             <Search size={21} />
           </button>
-          <a href="/login05" aria-label="Admin login"><UserRound size={21} /></a>
+          <a href="/account" aria-label="Sign in with Google"><UserRound size={21} /></a>
           <a className="navbar-cart-link" href="/cart" aria-label={`Shopping cart, ${cart.length} items`}><ShoppingCart size={23} />{cart.length > 0 && <span>{cart.reduce((total, item) => total + item.quantity, 0)}</span>}</a>
         </div>
         {searchOpen && (
@@ -532,8 +571,8 @@ function StorefrontApp() {
             <input
               autoFocus
               type="search"
-              aria-label="Search collections"
-              placeholder="Search collections"
+              aria-label="Search products or collections"
+              placeholder="Search products or collections"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
@@ -541,6 +580,38 @@ function StorefrontApp() {
           </label>
         )}
       </header>
+      {searchOpen && normalizedSearchQuery && (
+        <section className="store-search-results" aria-live="polite" aria-labelledby="store-search-heading">
+          <h1 id="store-search-heading">Search results for “{searchQuery.trim()}”</h1>
+          {visibleSearchCollections.length > 0 && (
+            <div className="store-search-collections">
+              {visibleSearchCollections.map((collection) => (
+                <a className="store-search-collection" href={collection.href || `/collections/${collection.slug}`} key={collection.slug}>
+                  <img src={collection.image} alt="" loading="lazy" decoding="async" />
+                  <span>{collection.name} Collection</span>
+                </a>
+              ))}
+            </div>
+          )}
+          {visibleSearchProducts.length > 0 && (
+            <div className="store-search-products">
+              {visibleSearchProducts.map((product) => {
+                const collection = storeCollections.find((item) => item.slug === product.collectionSlug);
+                return (
+                  <a className="store-search-product" href={product.collectionSlug ? `/collections/${product.collectionSlug}` : '#collections'} key={product.id || product.name}>
+                    <img src={product.image} alt="" loading="lazy" decoding="async" />
+                    <span>{product.name}</span>
+                    {collection && <small>{collection.name}</small>}
+                  </a>
+                );
+              })}
+            </div>
+          )}
+          {visibleSearchCollections.length === 0 && visibleSearchProducts.length === 0 && (
+            <p className="store-search-empty">No products or collections match your search.</p>
+          )}
+        </section>
+      )}
       {currentCollection ? (
         <main className="product-collection-page">
           <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
@@ -553,12 +624,13 @@ function StorefrontApp() {
           </header>
           {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
           <div className="collection-product-grid">
-            {collectionProducts.map((product) => (
+            {collectionProducts.map((product, index) => (
               <CollectionProductCard
                 key={product.id || product.name}
                 product={product}
                 onAddToCart={addToCart}
                 onBuyNow={buyNow}
+                isPriority={index === 0}
               />
             ))}
           </div>
@@ -578,7 +650,7 @@ function StorefrontApp() {
                 <h2>Your items <span>{cart.length}</span></h2>
                 {cart.map((item) => (
                   <article className="cart-item" key={`${item.productId}-${item.sizeId}`}>
-                    <img src={item.image} alt={item.name} />
+                    <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
                     <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free courier</span><div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId, item.sizeId)}>Remove</button></div></div>
                     <strong className="cart-item-total">{formatMoney(item.priceInPaise * item.quantity)}</strong>
                   </article>
@@ -612,25 +684,26 @@ function StorefrontApp() {
         <>
           <section className="showcase-banner" aria-label="Calendars and photo frames showcase">
             <img
-              src="/calendars-photo-frames-banner.png"
+              src="/calendars-photo-frames-banner.webp"
               alt="EpicFrame calendars and photo frames showcase"
               width="1536"
-              height="704"
+              height="768"
+              fetchpriority="high"
+              decoding="async"
             />
           </section>
           <section className="collection-section" id="collections" aria-labelledby="collections-heading">
             <h2 id="collections-heading">Our Collections</h2>
             {catalogError && <p className="catalog-notice" role="status">{catalogError}</p>}
             <div className="collection-grid collection-grid-primary">
-              {visibleCollectionRows[0].map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
+              {storeCollections.slice(0, 3).map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
             </div>
             <CalendarRotation />
-            {visibleCollectionRows[1].length > 0 && (
-              <div className={`collection-grid collection-grid-secondary ${visibleCollectionRows[1].length === 1 ? 'collection-grid-single' : ''}`}>
-                {visibleCollectionRows[1].map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
+            {storeCollections.slice(3).length > 0 && (
+              <div className={`collection-grid collection-grid-secondary ${storeCollections.slice(3).length === 1 ? 'collection-grid-single' : ''}`}>
+                {storeCollections.slice(3).map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
               </div>
             )}
-            {!hasVisibleCollections && <p className="collection-empty">No collections match your search.</p>}
           </section>
         </>
       )}

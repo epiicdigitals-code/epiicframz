@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -38,6 +37,18 @@ button { cursor: pointer; }
 .admin-login-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; background: #111; color: #eee; font-size: 13px; }
 .admin-spinner { width: 17px; height: 17px; display: inline-block; border: 2px solid #d6cb6670; border-top-color: #e8cd00; border-radius: 50%; animation: admin-spin .7s linear infinite; }
 @keyframes admin-spin { to { transform: rotate(360deg); } }
+.customer-account-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 15% 10%, #332c13 0, transparent 30%), #111; }
+.customer-account-card { width: min(440px, 100%); padding: 38px; border: 1px solid #e8e5da; border-radius: 16px; background: #fff; box-shadow: 0 24px 80px #0005; }
+.customer-account-card h1 { margin: 0; color: #211f19; font-family: Manrope, sans-serif; font-size: 30px; letter-spacing: -1px; }
+.customer-google-button { min-height: 44px; }
+.customer-account-status { margin: 0; color: #77766f; font-size: 12px; }
+.customer-account-profile { display: flex; align-items: center; gap: 13px; margin: 22px 0; }
+.customer-account-profile > img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #f5f3ed; }
+.customer-account-profile > div { display: grid; gap: 4px; min-width: 0; }
+.customer-account-profile strong { overflow-wrap: anywhere; color: #28271f; font-size: 13px; }
+.customer-account-profile span { overflow-wrap: anywhere; color: #77766f; font-size: 11px; }
+.customer-sign-out { width: 100%; }
+.customer-account-error { margin-top: 16px; }
 .admin-shell { display: flex; min-height: 100vh; background: #f5f6f3; color: #28271f; }
 .admin-sidebar { position: sticky; top: 0; display: flex; width: 250px; height: 100vh; flex: 0 0 250px; flex-direction: column; padding: 22px 15px 18px; background: #111; color: #f6f5ee; }
 .admin-sidebar-logo { display: inline-flex; align-self: flex-start; margin: 0 0 30px 7px; background: #050505; }
@@ -181,6 +192,16 @@ button { cursor: pointer; }
 .header-search { position: absolute; top: calc(100% + 8px); right: clamp(12px, 4vw, 68px); z-index: 26; display: flex; align-items: center; gap: 9px; width: min(340px, calc(100vw - 24px)); height: 42px; padding: 0 11px; border: 1px solid #e8e7df; border-radius: 6px; background: #fff; color: #77766f; box-shadow: 0 6px 20px #0002; }
 .header-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #24231f; font-size: 12px; }
 .header-search button { display: grid; place-items: center; width: 26px; height: 28px; padding: 0; border: 0; background: transparent; color: #77766f; }
+.store-search-results { padding: 24px clamp(16px, 4vw, 56px); background: #fff; }
+.store-search-results h1 { margin: 0 0 16px; font-family: Manrope, sans-serif; font-size: clamp(18px, 2.4vw, 24px); }
+.store-search-collections, .store-search-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; max-width: 1100px; margin: 0 auto; }
+.store-search-collection, .store-search-product { display: grid; align-content: start; gap: 8px; color: #24231f; text-decoration: none; }
+.store-search-collection img, .store-search-product img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #f5f3ed; }
+.store-search-collection span, .store-search-product span { font-size: 13px; font-weight: 700; }
+.store-search-product small { color: #77766f; font-size: 11px; }
+.store-search-collection:hover span, .store-search-product:hover span { text-decoration: underline; }
+.store-search-empty { margin: 0; color: #77766f; font-size: 13px; }
+.store-search-products { margin-top: 16px; }
 .showcase-banner { width: 100%; overflow: hidden; background: #f4ede7; }
 .showcase-banner img { display: block; width: 100%; height: auto; }
 .collection-section { padding: 44px 24px 52px; background: #fff; text-align: center; }
@@ -624,6 +645,8 @@ button { cursor: pointer; }
   .admin-login-card { padding: 26px 22px; }
   .admin-login-logo { margin-bottom: 24px; }
   .admin-login-card h1 { font-size: 26px; }
+  .customer-account-card { padding: 26px 22px; }
+  .customer-account-card h1 { font-size: 26px; }
   .admin-topbar { align-items: flex-start; gap: 10px; padding: 14px; }
   .admin-topbar h1 { font-size: 20px; }
   .admin-top-actions { flex-direction: column; align-items: flex-end; gap: 6px; }

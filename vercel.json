@@ -11,6 +11,10 @@
     {
       "source": "/login05",
       "destination": "/"
+    },
+    {
+      "source": "/account",
+      "destination": "/"
     }
   ]
 }

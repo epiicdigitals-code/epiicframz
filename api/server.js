@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { closeDatabase, connectToDatabase } from './db.js';
 import adminRouter from './routes/admin.js';
+import authRouter from './routes/auth.js';
 import catalogRouter from './routes/catalog.js';
 import checkoutRouter from './routes/checkout.js';
 import eventsRouter from './routes/events.js';
@@ -21,6 +22,7 @@ app.use(express.json({
 app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' });
 });
+app.use('/api/auth', authRouter);
 app.use('/api/events', eventsRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/admin', adminRouter);
