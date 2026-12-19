@@ -61,6 +61,13 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(value));
 }
 
+function getCustomizationImageName(orderNumber, itemName, index, photo = '') {
+  const safeName = itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'customised-calendar';
+  const mime = photo.match(/^data:(image\/[^;,]+)[;,]/)?.[1];
+  const extension = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : mime === 'image/gif' ? 'gif' : 'jpg';
+  return `${orderNumber}-${safeName}-${index + 1}.${extension}`;
+}
+
 function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
@@ -404,6 +411,22 @@ function AdminPage() {
               <div><span>Delivery address</span><strong>{trackingDialog.customer.address}</strong><small>{trackingDialog.customer.city}, {trackingDialog.customer.postalCode}</small></div>
               <div><span>Order total</span><strong>{formatMoney(trackingDialog.amountInPaise)}</strong><small>{trackingDialog.items.length} item{trackingDialog.items.length === 1 ? '' : 's'}</small></div>
             </div>
+            {trackingDialog.items.some((item) => item.customPhoto) && (
+              <div className="admin-custom-order-items">
+                <h3>Customised calendar files</h3>
+                {trackingDialog.items.map((item, index) => item.customPhoto && (
+                  <article className="admin-custom-order-item" key={`${item.productId}-${index}`}>
+                    <img src={item.customPhoto} alt={item.name} />
+                    <div>
+                      <strong>{item.name}</strong>
+                      <span>Quantity: {item.quantity}</span>
+                      {item.customText && <span>Text: {item.customText}</span>}
+                      <a href={item.customPhoto} download={getCustomizationImageName(trackingDialog.orderNumber, item.name, index, item.customPhoto)}>Download original image</a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
             <div className="admin-tracking-history">
               {['processing', 'shipped', 'delivered'].map((status) => {
                 const currentIndex = ['processing', 'shipped', 'delivered'].indexOf(trackingDialog.fulfillmentStatus);

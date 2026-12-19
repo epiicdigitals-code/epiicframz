@@ -97,9 +97,11 @@ router.post('/orders', async (request, response, next) => {
       if (!item || !ObjectId.isValid(item.productId) || !size || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
         return response.status(400).json({ message: 'One or more cart items are invalid.' });
       }
+      const customText = typeof item.customText === 'string' ? item.customText.trim().slice(0, 120) : '';
+      const customPhoto = typeof item.customPhoto === 'string' && item.customPhoto.startsWith('data:image/') ? item.customPhoto.slice(0, 14000000) : '';
       const id = item.productId.toString();
-      const cartKey = `${id}:${size.id}`;
-      const cartItem = quantities.get(cartKey) || { productId: id, sizeId: size.id, quantity: 0 };
+      const cartKey = `${id}:${size.id}:${customText}:${customPhoto ? 'photo' : ''}`;
+      const cartItem = quantities.get(cartKey) || { productId: id, sizeId: size.id, quantity: 0, customText, customPhoto };
       cartItem.quantity += item.quantity;
       quantities.set(cartKey, cartItem);
       if (cartItem.quantity > 20) {
@@ -120,13 +122,15 @@ router.post('/orders', async (request, response, next) => {
     }
 
     const productsById = new Map(products.map((product) => [product._id.toString(), product]));
-    const items = [...quantities.values()].map(({ productId, sizeId, quantity }) => {
+    const items = [...quantities.values()].map(({ productId, sizeId, quantity, customText, customPhoto }) => {
       const product = productsById.get(productId);
       const size = getProductSize(sizeId);
       return {
         productId,
         name: product.name,
         image: product.image,
+        customText: customText || '',
+        customPhoto: customPhoto || '',
         sizeId: size.id,
         sizeLabel: size.label,
         widthInches: size.widthInches,

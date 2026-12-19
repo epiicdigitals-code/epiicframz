@@ -9,16 +9,13 @@ const initialCollections = [
   { name: 'Vijay Cinema', slug: 'cinema', image: '/cinema-collection-clean.png' },
   { name: 'Leaders', slug: 'leaders', image: '/leaders-collection.png' },
   { name: 'Customised', slug: 'customised', image: '/customised-calendar-collection.png' },
-  { name: 'Corporate', slug: 'corporate', image: '/corporate-collection.png' },
 ];
 
 const initialProducts = [
-  { name: 'Vijay Gold-Framed Calendar Poster', slug: 'vijay-gold-framed-calendar', collectionSlug: 'cinema', image: '/vijay-gold-framed-calendar.png' },
-  { name: 'Ajith Kumar 2027 Calendar', slug: 'ajith-kumar-2027-calendar', collectionSlug: 'cinema', image: '/ajith-2027-calendar.png' },
-  { name: 'Vijay 2027 Tamil Calendar Poster', slug: 'vijay-2027-tamil-calendar', collectionSlug: 'cinema', image: '/vijay-2027-tamil-calendar.png' },
-  { name: 'Ganesha 2027 Tamil Calendar Poster', slug: 'ganesha-2027-tamil-calendar', collectionSlug: 'devotional', image: '/ganesha-2027-calendar.png' },
-  { name: 'Saraswati Devotional Calendar 2027', slug: 'saraswati-devotional-calendar-2027', collectionSlug: 'devotional', image: '/saraswati-2027-calendar.png' },
-  { name: 'Golden Vel Wall Calendar 2027', slug: 'golden-vel-wall-calendar-2027', collectionSlug: 'devotional', image: '/vel-2027-calendar.png' },
+  { name: 'Customised Frame Calendar', slug: 'customised-frame-calendar', collectionSlug: 'customised', image: '/customised-calendar-collection.webp', priceInPaise: 49900, active: true },
+  { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.jpeg', priceInPaise: 49900, active: true },
+  { name: 'Yaamiruka Bayam Yen Frame Calendar', slug: 'yaamiruka-bayam-yen-frame-calendar', collectionSlug: 'devotional', image: '/yaamiruka-bayam-yen-frame-calendar.png', priceInPaise: 49900, active: true },
+  { name: 'Raja Alangaram Murugan Frame Calendar', slug: 'raja-alangaram-murugan-frame-calendar', collectionSlug: 'devotional', image: '/raja-alangaram-murugan-frame-calendar.png', priceInPaise: 49900, active: true },
 ];
 
 export async function seedCatalog() {
@@ -35,6 +32,8 @@ export async function seedCatalog() {
     database.collection('orders').createIndex({ status: 1, createdAt: -1 }),
   ]);
 
+  await collectionStore.deleteOne({ slug: 'corporate' });
+
   await Promise.all(initialCollections.map((collection) => collectionStore.updateOne(
     { slug: collection.slug },
     {
@@ -46,7 +45,7 @@ export async function seedCatalog() {
 
   await Promise.all(initialProducts.map((product) => productStore.updateOne(
     { slug: product.slug },
-    { $setOnInsert: { ...product, description: '', priceInPaise: null, active: false, createdAt: new Date(), updatedAt: new Date() } },
+    { $setOnInsert: { ...product, description: '', createdAt: new Date(), updatedAt: new Date() } },
     { upsert: true },
   )));
 

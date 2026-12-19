@@ -43,28 +43,13 @@ const indiaStatesAndCities = {
   'West Bengal': ['Durgapur', 'Howrah', 'Kolkata', 'Siliguri'],
 };
 
-const initialCollections = [
-  { name: 'Devotional', slug: 'devotional', image: '/devotional-collection.webp', href: '/collections/devotional' },
-  { name: 'Vijay Cinema', slug: 'cinema', image: '/cinema-collection-clean.webp', href: '/collections/cinema' },
-  { name: 'Leaders', slug: 'leaders', image: '/leaders-collection.webp', href: '/collections/leaders' },
-];
+const initialCollections = [];
 
-const initialAdditionalCollections = [
-  { name: 'Customised', slug: 'customised', image: '/customised-calendar-collection.webp', href: '/collections/customised' },
-  { name: 'Corporate', slug: 'corporate', image: '/corporate-collection.webp', href: '/collections/corporate' },
-];
+const initialAdditionalCollections = [];
 
-const cinemaProducts = [
-  { id: 'preview-vijay-gold-framed-calendar', isPreview: true, name: 'Vijay Gold-Framed Calendar Poster', image: '/vijay-gold-framed-calendar.webp' },
-  { id: 'preview-ajith-2027-calendar', isPreview: true, name: 'Ajith Kumar 2027 Calendar', image: '/ajith-2027-calendar.webp' },
-  { id: 'preview-vijay-2027-calendar', isPreview: true, name: 'Vijay 2027 Tamil Calendar Poster', image: '/vijay-2027-tamil-calendar.webp' },
-];
+const cinemaProducts = [];
 
-const devotionalProducts = [
-  { id: 'preview-ganesha-2027-calendar', isPreview: true, name: 'Ganesha 2027 Tamil Calendar Poster', image: '/ganesha-2027-calendar.webp' },
-  { id: 'preview-saraswati-2027-calendar', isPreview: true, name: 'Saraswati Devotional Calendar 2027', image: '/saraswati-2027-calendar.webp' },
-  { id: 'preview-vel-2027-calendar', isPreview: true, name: 'Golden Vel Wall Calendar 2027', image: '/vel-2027-calendar.webp' },
-];
+const devotionalProducts = [];
 
 const fallbackCollectionPages = {
   cinema: {
@@ -113,10 +98,17 @@ function formatMoney(paise = 0) {
 }
 
 function addProductToCart(items, product) {
-  const existing = items.find((item) => item.productId === product.id && item.sizeId === product.sizeId);
+  const customizationKey = `${product.customText || ''}:${product.customPhoto || ''}`;
+  const existing = items.find((item) =>
+    item.productId === product.id &&
+    item.sizeId === product.sizeId &&
+    `${item.customText || ''}:${item.customPhoto || ''}` === customizationKey
+  );
   if (existing) {
-    return items.map((item) => item.productId === product.id && item.sizeId === product.sizeId
-      ? { ...item, quantity: Math.min(item.quantity + 1, 20) }
+    return items.map((item) => item.productId === product.id &&
+      item.sizeId === product.sizeId &&
+      `${item.customText || ''}:${item.customPhoto || ''}` === customizationKey
+      ? { ...item, quantity: Math.min(item.quantity + (product.quantity || 1), 20) }
       : item);
   }
   return [...items, {
@@ -127,7 +119,9 @@ function addProductToCart(items, product) {
     sizeId: product.sizeId,
     sizeLabel: product.sizeLabel,
     isPreview: product.isPreview === true,
-    quantity: 1,
+    customText: product.customText || '',
+    customPhoto: product.customPhoto || '',
+    quantity: product.quantity || 1,
   }];
 }
 
@@ -181,8 +175,7 @@ function CollectionCard({ collection }) {
 }
 
 function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
-  const [selectedSizeId, setSelectedSizeId] = useState(productSizes[0].id);
-  const selectedSize = getProductSize(selectedSizeId) || productSizes[0];
+  const selectedSize = productSizes[0];
   const cartProduct = {
     ...product,
     sizeId: selectedSize.id,
@@ -201,23 +194,16 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
       />
       <div className="collection-product-copy">
         <h2>{product.name}</h2>
-        <label className="collection-product-size">
-          Size (width × height)
-          <select value={selectedSizeId} onChange={(event) => setSelectedSizeId(event.target.value)}>
-            {productSizes.map((size) => (
-              <option key={size.id} value={size.id}>{size.label} — {formatMoney(size.priceInPaise)}</option>
-            ))}
-          </select>
-        </label>
+        <p className="collection-product-size">Size: {selectedSize.label}</p>
         <div className="collection-product-purchase">
           <strong>{formatMoney(selectedSize.priceInPaise)}</strong>
-          <span className="collection-product-shipping">Free courier</span>
+          <span className="collection-product-shipping">Free delivery</span>
           <div className="collection-product-actions">
-            <button className="collection-add-button" type="button" onClick={() => onAddToCart(cartProduct)}>
-              <ShoppingCart size={15} aria-hidden="true" /> Add to Cart
-            </button>
             <button className="collection-buy-button" type="button" onClick={() => onBuyNow(cartProduct)}>
               Buy Now
+            </button>
+            <button className="collection-add-button" type="button" aria-label={`Add ${product.name} to cart`} title="Add to Cart" onClick={() => onAddToCart(cartProduct)}>
+              <ShoppingCart size={15} aria-hidden="true" /><span className="collection-add-label"> Add to Cart</span>
             </button>
           </div>
         </div>
@@ -309,13 +295,17 @@ function StorefrontApp() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   const collectionSlug = pathname.match(/^\/collections\/([a-z0-9-]+)$/)?.[1] || '';
   const isCartPage = pathname === '/cart';
+  const isCustomPage = pathname === '/collections/customised';
   const fallbackCollection = fallbackCollectionPages[collectionSlug];
   const [storeCollections, setStoreCollections] = useState([...initialCollections, ...initialAdditionalCollections]);
   const [collectionProducts, setCollectionProducts] = useState(fallbackCollection?.products || []);
-  const [searchProducts, setSearchProducts] = useState([
-    ...cinemaProducts.map((product) => ({ ...product, collectionSlug: 'cinema' })),
-    ...devotionalProducts.map((product) => ({ ...product, collectionSlug: 'devotional' })),
-  ]);
+  const [searchProducts, setSearchProducts] = useState([]);
+  const [homeProducts, setHomeProducts] = useState([]);
+  const [customProduct, setCustomProduct] = useState(null);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const [customPhoto, setCustomPhoto] = useState('');
+  const [customQuantity, setCustomQuantity] = useState(1);
   const [cart, setCart] = useState(readCart);
   const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', state: '', city: '', postalCode: '' });
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -365,10 +355,12 @@ function StorefrontApp() {
     storefrontRequest('/api/catalog/collections')
       .then((catalogCollections) => {
         if (active) {
-          setStoreCollections(catalogCollections.map((collection) => ({
-            ...collection,
-            href: `/collections/${collection.slug}`,
-          })));
+          setStoreCollections(catalogCollections
+            .filter((collection) => !['devotional', 'cinema', 'leaders', 'corporate', 'customised'].includes(collection.slug))
+            .map((collection) => ({
+              ...collection,
+              href: `/collections/${collection.slug}`,
+            })));
         }
       })
       .catch((error) => {
@@ -381,7 +373,22 @@ function StorefrontApp() {
     let active = true;
     storefrontRequest('/api/catalog/products')
       .then((products) => {
-        if (active) setSearchProducts(products);
+        if (active) {
+          setSearchProducts(products.filter((product) => product.slug !== 'customised-frame-calendar'));
+          const foundCustom = products.find((product) => product.slug === 'customised-frame-calendar');
+          setCustomProduct(foundCustom || null);
+          const featuredProducts = products.filter((product) =>
+            ['cinema', 'devotional'].includes(product.collectionSlug) &&
+            product.slug !== 'customised-frame-calendar');
+          if (featuredProducts.length > 0) {
+            const publishedNames = new Set(featuredProducts.map((product) => product.name));
+            setHomeProducts([
+              ...featuredProducts,
+              ...cinemaProducts.filter((product) => !publishedNames.has(product.name)),
+              ...devotionalProducts.filter((product) => !publishedNames.has(product.name)),
+            ]);
+          }
+        }
       })
       .catch((error) => {
         if (active) console.error('Could not load catalog products for search:', error);
@@ -397,7 +404,6 @@ function StorefrontApp() {
       .then((products) => {
         if (active) {
           setCollectionProducts(products);
-          setCatalogError('');
         }
       })
       .catch((error) => {
@@ -449,6 +455,80 @@ function StorefrontApp() {
     window.location.assign('/cart');
   }
 
+  function openCustomModal() {
+    setCustomText('');
+    setCustomPhoto('');
+    setCustomQuantity(1);
+    if (window.matchMedia('(max-width: 560px)').matches) {
+      window.location.assign('/collections/customised');
+      return;
+    }
+    setCustomModalOpen(true);
+  }
+
+  function closeCustomModal() {
+    setCustomModalOpen(false);
+  }
+
+  function handleCustomPhoto(event) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setCustomPhoto('');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      showNotice('Please choose an image file.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showNotice('Please choose an image smaller than 10 MB.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCustomPhoto(typeof reader.result === 'string' ? reader.result : '');
+    reader.readAsDataURL(file);
+  }
+
+  function getCustomCartProduct() {
+    if (!customProduct) return null;
+    const size = productSizes[0];
+    return {
+      ...customProduct,
+      sizeId: size.id,
+      sizeLabel: size.label,
+      priceInPaise: size.priceInPaise,
+      customText: customText.trim(),
+      customPhoto,
+      quantity: customQuantity,
+    };
+  }
+
+  function addCustomToCart(goToCart = false) {
+    if (!customPhoto) {
+      showNotice('Please add a photo for the customised calendar.');
+      return;
+    }
+    const product = getCustomCartProduct();
+    if (!product) {
+      showNotice('Customised checkout is not available yet.');
+      return;
+    }
+    const updatedCart = addProductToCart(cart, product);
+    try {
+      window.localStorage.setItem('epicframe-cart', JSON.stringify(updatedCart));
+    } catch (error) {
+      console.error('Could not save customised cart item:', error);
+      showNotice('Could not save your custom calendar. Please try again.');
+      return;
+    }
+    setCart(updatedCart);
+    setCustomModalOpen(false);
+    showNotice('Customised calendar added to your cart.');
+    if (goToCart) window.location.assign('/cart');
+  }
+
   function changeQuantity(productId, sizeId, quantity) {
     setCart((items) => items.map((item) => item.productId === productId && item.sizeId === sizeId
       ? { ...item, quantity: Math.max(1, Math.min(Number(quantity) || 1, 20)) }
@@ -472,7 +552,13 @@ function StorefrontApp() {
         method: 'POST',
         body: JSON.stringify({
           customer: checkoutDetails,
-          items: cart.map((item) => ({ productId: item.productId, sizeId: item.sizeId, quantity: item.quantity })),
+          items: cart.map((item) => ({
+            productId: item.productId,
+            sizeId: item.sizeId,
+            quantity: item.quantity,
+            customText: item.customText || '',
+            customPhoto: item.customPhoto || '',
+          })),
         }),
       });
       setCart(paymentOrder.items);
@@ -623,7 +709,36 @@ function StorefrontApp() {
           )}
         </section>
       )}
-      {currentCollection ? (
+      {isCustomPage ? (
+        <main className="custom-page">
+          <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a><span>/</span><a href="/#collections">Our Collections</a><span>/</span><strong>Customised</strong>
+          </nav>
+          <section className="custom-page-content" aria-labelledby="custom-page-heading">
+            <img className="custom-page-image" src="/customised-calendar-collection.webp" alt="Customised calendar" />
+            <div className="custom-page-form">
+              <h1 id="custom-page-heading">Customised Calendar</h1>
+              <p className="custom-page-price">Size: 6" × 12" · ₹499.00 · Free delivery</p>
+              <label className="custom-field">Photo
+                <input type="file" accept="image/*" onChange={handleCustomPhoto} />
+              </label>
+              {customPhoto && <img className="custom-photo-preview" src={customPhoto} alt="Selected calendar photo" />}
+              <label className="custom-field">Text <span>(optional)</span>
+                <textarea value={customText} onChange={(event) => setCustomText(event.target.value)} maxLength={120} placeholder="Enter the text to print" />
+              </label>
+              <label className="custom-field">Quantity
+                <select value={customQuantity} onChange={(event) => setCustomQuantity(Math.max(1, Math.min(20, Number(event.target.value) || 1)))}>
+                  {Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+                </select>
+              </label>
+              <div className="custom-modal-actions">
+                <button type="button" onClick={() => addCustomToCart(false)}>Add to Cart</button>
+                <button type="button" className="custom-buy-now" onClick={() => addCustomToCart(true)}>Buy Now</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      ) : currentCollection ? (
         <main className="product-collection-page">
           <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
             <a href="/">Home</a><span>/</span><a href="/#collections">Our Collections</a><span>/</span><strong>{currentCollection.name}</strong>
@@ -660,8 +775,8 @@ function StorefrontApp() {
                 <h2>Your items <span>{cart.length}</span></h2>
                 {cart.map((item) => (
                   <article className="cart-item" key={`${item.productId}-${item.sizeId}`}>
-                    <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
-                    <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free courier</span><div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId, item.sizeId)}>Remove</button></div></div>
+                    <img src={item.customPhoto || item.image} alt={item.name} loading="lazy" decoding="async" />
+                    <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free delivery</span>{item.customText && <span className="cart-custom-text">Text: {item.customText}</span>}<div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId, item.sizeId)}>Remove</button></div></div>
                     <strong className="cart-item-total">{formatMoney(item.priceInPaise * item.quantity)}</strong>
                   </article>
                 ))}
@@ -703,14 +818,30 @@ function StorefrontApp() {
             />
           </section>
           <section className="collection-section" id="collections" aria-labelledby="collections-heading">
-            <h2 id="collections-heading">Our Collections</h2>
-            <div className="collection-grid collection-grid-primary">
-              {storeCollections.slice(0, 3).map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
+            <h2 id="collections-heading">Our Products</h2>
+            <div className="collection-product-grid home-product-grid">
+              {homeProducts.map((product, index) => (
+                <CollectionProductCard
+                  key={product.id || product.slug || product.name}
+                  product={product}
+                  onAddToCart={addToCart}
+                  onBuyNow={buyNow}
+                  isPriority={index < 3}
+                />
+              ))}
             </div>
+            {customProduct && (
+              <section className="customised-section" aria-labelledby="customised-heading">
+                <h2 id="customised-heading">Customised</h2>
+                <button className="customised-image-button" type="button" onClick={openCustomModal} aria-label="Customise a calendar">
+                  <img src="/customised-calendar-collection.webp" alt="Customised calendar" />
+                </button>
+              </section>
+            )}
             <CalendarRotation />
-            {storeCollections.slice(3).length > 0 && (
-              <div className={`collection-grid collection-grid-secondary ${storeCollections.slice(3).length === 1 ? 'collection-grid-single' : ''}`}>
-                {storeCollections.slice(3).map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
+            {storeCollections.length > 0 && (
+              <div className={`collection-grid collection-grid-secondary ${storeCollections.length === 1 ? 'collection-grid-single' : ''}`}>
+                {storeCollections.map((collection) => <CollectionCard key={collection.name} collection={collection} />)}
               </div>
             )}
           </section>
@@ -737,7 +868,7 @@ function StorefrontApp() {
           <div className="footer-social-block">
             <span className="footer-note"><Sparkles size={14} /> Made for your kind of special moments</span>
             <div className="footer-socials" aria-label="Social and contact icons">
-              <a className="footer-social-icon footer-whatsapp-link" href="https://wa.me/919677613483" aria-label="WhatsApp EpicFramez" target="_blank" rel="noreferrer">
+              <a className="footer-social-icon footer-whatsapp-link" href="https://wa.me/919342706852" aria-label="WhatsApp EpicFramez" target="_blank" rel="noreferrer">
                 <WhatsAppIcon className="footer-whatsapp-logo" />
               </a>
               <span className="footer-social-icon footer-instagram-icon" role="img" aria-label="Instagram">
@@ -769,9 +900,34 @@ function StorefrontApp() {
           <span>PERSONALISED WOOD CRAFT</span>
         </div>
       </footer>
-      <a className="floating-whatsapp" href="https://wa.me/919677613483" aria-label="Chat with EpicFramez on WhatsApp" target="_blank" rel="noreferrer">
+      <a className="floating-whatsapp" href="https://wa.me/919342706852" aria-label="Chat with EpicFramez on WhatsApp" target="_blank" rel="noreferrer">
         <WhatsAppIcon className="floating-whatsapp-logo" />
       </a>
+      {customModalOpen && (
+        <div className="custom-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeCustomModal()}>
+          <section className="custom-modal" role="dialog" aria-modal="true" aria-labelledby="custom-modal-heading">
+            <button className="custom-modal-close" type="button" onClick={closeCustomModal} aria-label="Close customisation form"><X size={18} /></button>
+            <h2 id="custom-modal-heading">Customised Calendar</h2>
+            <p>Size: 6" × 12" · ₹499.00 · Free delivery</p>
+            <label className="custom-field">Photo
+              <input type="file" accept="image/*" onChange={handleCustomPhoto} />
+            </label>
+            {customPhoto && <img className="custom-photo-preview" src={customPhoto} alt="Selected calendar photo" />}
+            <label className="custom-field">Text <span>(optional)</span>
+              <textarea value={customText} onChange={(event) => setCustomText(event.target.value)} maxLength={120} placeholder="Enter the text to print" />
+            </label>
+            <label className="custom-field">Quantity
+              <select value={customQuantity} onChange={(event) => setCustomQuantity(Math.max(1, Math.min(20, Number(event.target.value) || 1)))}>
+                {Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+              </select>
+            </label>
+            <div className="custom-modal-actions">
+              <button type="button" onClick={() => addCustomToCart(false)}>Add to Cart</button>
+              <button type="button" className="custom-buy-now" onClick={() => addCustomToCart(true)}>Buy Now</button>
+            </div>
+          </section>
+        </div>
+      )}
       {notice && <div className="toast" role="status"><Sparkles size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss message"><X size={14} /></button></div>}
     </div>
   );
