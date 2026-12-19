@@ -79,8 +79,8 @@ function validCustomer(customer) {
 
 router.post('/orders', async (request, response, next) => {
   try {
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
     if (!keyId || !keySecret) {
       return response.status(503).json({ message: 'Online checkout is not configured yet.' });
     }
@@ -213,8 +213,8 @@ router.post('/verify', async (request, response, next) => {
       razorpayOrderId,
     });
     if (!order) return response.status(404).json({ message: 'Order not found.' });
-    const secret = process.env.RAZORPAY_KEY_SECRET;
-    const keyId = process.env.RAZORPAY_KEY_ID;
+    const secret = process.env.RAZORPAY_KEY_SECRET?.trim();
+    const keyId = process.env.RAZORPAY_KEY_ID?.trim();
     if (!secret || !keyId) return response.status(503).json({ message: 'Payment verification is not configured.' });
 
     const expected = createHmac('sha256', secret).update(`${razorpayOrderId}|${paymentId}`).digest();
