@@ -12,10 +12,10 @@ const initialCollections = [
 ];
 
 const initialProducts = [
-  { name: 'Customised Frame Calendar', slug: 'customised-frame-calendar', collectionSlug: 'customised', image: '/customised-calendar-collection.webp', priceInPaise: 49900, active: true },
-  { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.jpeg', priceInPaise: 49900, active: true },
-  { name: 'Yaamiruka Bayam Yen Frame Calendar', slug: 'yaamiruka-bayam-yen-frame-calendar', collectionSlug: 'devotional', image: '/yaamiruka-bayam-yen-frame-calendar.png', priceInPaise: 49900, active: true },
-  { name: 'Raja Alangaram Murugan Frame Calendar', slug: 'raja-alangaram-murugan-frame-calendar', collectionSlug: 'devotional', image: '/raja-alangaram-murugan-frame-calendar.png', priceInPaise: 49900, active: true },
+  { name: 'Customised Frame Calendar', slug: 'customised-frame-calendar', collectionSlug: 'customised', image: '/customised-calendar-collection.webp', priceInPaise: 34900, active: true },
+  { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.webp', priceInPaise: 34900, active: true },
+  { name: 'Yaamiruka Bayam Yen Frame Calendar', slug: 'yaamiruka-bayam-yen-frame-calendar', collectionSlug: 'devotional', image: '/yaamiruka-bayam-yen-frame-calendar.webp', priceInPaise: 34900, active: true },
+  { name: 'Raja Alangaram Murugan Frame Calendar', slug: 'raja-alangaram-murugan-frame-calendar', collectionSlug: 'devotional', image: '/raja-alangaram-murugan-frame-calendar.webp', priceInPaise: 34900, active: true },
 ];
 
 export async function seedCatalog() {
@@ -45,7 +45,10 @@ export async function seedCatalog() {
 
   await Promise.all(initialProducts.map((product) => productStore.updateOne(
     { slug: product.slug },
-    { $setOnInsert: { ...product, description: '', createdAt: new Date(), updatedAt: new Date() } },
+    {
+      $set: { ...product, description: '', updatedAt: new Date() },
+      $setOnInsert: { createdAt: new Date() },
+    },
     { upsert: true },
   )));
 

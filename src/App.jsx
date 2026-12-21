@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Heart, Menu, Search, ShoppingCart, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, Award, BadgeDollarSign, CheckCircle2, Gem, Heart, Headphones, Mail, MapPin, Menu, PackageCheck, Palette, Phone, RefreshCw, Search, ShieldCheck, ShoppingCart, Sparkles, Truck, UserRound, UsersRound, X } from 'lucide-react';
 import AccountPage from './AccountPage.jsx';
 import AdminPage from './AdminPage.jsx';
 import { getProductSize, productSizes } from '../shared/productSizes.js';
@@ -126,6 +126,18 @@ function addProductToCart(items, product) {
 }
 
 async function storefrontRequest(path, options = {}) {
+  const isCatalogGet = !options.method && path.startsWith('/api/catalog/');
+  const catalogCacheKey = `epicframe-catalog:${path}`;
+  if (isCatalogGet) {
+    try {
+      const cached = JSON.parse(window.sessionStorage.getItem(catalogCacheKey) || 'null');
+      if (cached && Date.now() - cached.time < 5 * 60 * 1000) {
+        return cached.payload;
+      }
+    } catch {
+      // Ignore unavailable or invalid session storage.
+    }
+  }
   const response = await fetch(path, {
     credentials: 'same-origin',
     ...options,
@@ -137,6 +149,13 @@ async function storefrontRequest(path, options = {}) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(payload.message || `The service returned ${response.status}.`);
+  }
+  if (isCatalogGet) {
+    try {
+      window.sessionStorage.setItem(catalogCacheKey, JSON.stringify({ time: Date.now(), payload }));
+    } catch {
+      // Catalog caching is optional.
+    }
   }
   return payload;
 }
@@ -284,6 +303,116 @@ function WhatsAppIcon({ className }) {
   );
 }
 
+function AboutPage() {
+  return (
+    <main className="about-page">
+      <section className="about-hero">
+        <div className="about-copy">
+          <h1>About <span>epiic</span>Framez</h1>
+          <div className="about-title-rule"><span /></div>
+          <h2>Framing Moments. Cherishing Devotion.</h2>
+          <p>At epiicFramez, we believe every moment and every memory deserves to be preserved beautifully. We specialise in premium quality frames and calendar frames that blend tradition, craftsmanship, and elegance.</p>
+          <p>From cherished deities to personalised memories, our frames are designed to bring beauty and positivity into your home and workspace.</p>
+          <div className="about-features">
+            <div><Award size={24} /><span><strong>Premium Quality</strong><small>High-grade materials with fine finishing.</small></span></div>
+            <div><Gem size={24} /><span><strong>Elegant Designs</strong><small>Traditional and modern designs for every need.</small></span></div>
+            <div><ShieldCheck size={24} /><span><strong>Long Lasting</strong><small>Durable, reliable, and made to last.</small></span></div>
+          </div>
+        </div>
+        <div className="about-gallery" aria-label="EpicFramez frame collection">
+          <img className="about-gallery-small about-gallery-left" src="/yaamiruka-bayam-yen-frame-calendar.webp" alt="Wooden devotional frame" loading="lazy" decoding="async" />
+          <img className="about-gallery-main" src="/thirupathi-frame-calendar.webp" alt="Framed 2027 calendar" loading="lazy" decoding="async" />
+          <img className="about-gallery-small about-gallery-right" src="/raja-alangaram-murugan-frame-calendar.webp" alt="Murugan frame calendar" loading="lazy" decoding="async" />
+        </div>
+      </section>
+      <section className="why-choose" aria-labelledby="why-choose-heading">
+        <h2 id="why-choose-heading">Why Choose <span>epiic</span>Framez?</h2>
+        <div className="why-choose-grid">
+          <article><div className="why-icon"><UsersRound size={26} /></div><h3>Customer First</h3><p>Your satisfaction is our highest priority.</p></article>
+          <article><div className="why-icon"><Palette size={26} /></div><h3>Wide Collection</h3><p>Frames for calendars, deities, custom prints and more.</p></article>
+          <article><div className="why-icon"><BadgeDollarSign size={26} /></div><h3>Affordable Pricing</h3><p>Premium quality frames at the best prices.</p></article>
+          <article><div className="why-icon"><Truck size={26} /></div><h3>Safe Delivery</h3><p>Carefully packed and delivered to your doorstep.</p></article>
+        </div>
+      </section>
+      <section className="about-benefits" aria-label="EpicFramez service benefits">
+        <div><PackageCheck size={22} /><span><strong>Secure Packaging</strong><small>Your frames are safe with us.</small></span></div>
+        <div><Headphones size={22} /><span><strong>Customer Support</strong><small>We're here to help you.</small></span></div>
+        <div><RefreshCw size={22} /><span><strong>Easy Returns</strong><small>Hassle-free return policy.</small></span></div>
+        <div><Heart size={22} /><span><strong>Made with Care</strong><small>Crafted with precision and love.</small></span></div>
+      </section>
+    </main>
+  );
+}
+
+function ContactPage({ showNotice }) {
+  const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
+
+  function submitContact(event) {
+    event.preventDefault();
+    const subject = encodeURIComponent(`Website enquiry from ${contactForm.name.trim()}`);
+    const body = encodeURIComponent(`Name: ${contactForm.name.trim()}\nEmail: ${contactForm.email.trim()}\nPhone: ${contactForm.phone.trim()}\n\n${contactForm.message.trim()}`);
+    window.location.href = `mailto:epiicframez@gmail.com?subject=${subject}&body=${body}`;
+    showNotice('Your email application will open with the enquiry details.');
+  }
+
+  return (
+    <main className="contact-page">
+      <section className="contact-hero">
+        <p className="contact-eyebrow">GET IN TOUCH</p>
+        <h1>Contact <span>epiic</span>Framez</h1>
+        <p>Have a question about a frame, a customised calendar, or your order? We would love to help.</p>
+      </section>
+      <section className="contact-layout" aria-label="EpicFramez contact details">
+        <div className="contact-details">
+          <article className="contact-detail-card">
+            <div className="contact-detail-icon"><Phone size={21} /></div>
+            <div><h2>Call us</h2><a href="tel:+919342706852">+91 9342706852</a></div>
+          </article>
+          <article className="contact-detail-card">
+            <div className="contact-detail-icon"><Mail size={21} /></div>
+            <div><h2>Email us</h2><a href="mailto:epiicframez@gmail.com">epiicframez@gmail.com</a></div>
+          </article>
+          <article className="contact-detail-card">
+            <div className="contact-detail-icon"><MapPin size={21} /></div>
+            <div><h2>Visit us</h2><p>No 8 Bharathiyar Street<br />Government Hospital opposite, Thirumangalam<br />Madurai - 625706</p></div>
+          </article>
+          <a className="contact-whatsapp" href="https://wa.me/919342706852" target="_blank" rel="noreferrer">
+            <WhatsAppIcon className="contact-whatsapp-icon" />
+            <span><strong>Chat on WhatsApp</strong><small>Usually replies quickly</small></span>
+          </a>
+        </div>
+        <form className="contact-form" onSubmit={submitContact}>
+          <h2>Send an enquiry</h2>
+          <label>Name<input value={contactForm.name} onChange={(event) => setContactForm({ ...contactForm, name: event.target.value })} required minLength={2} /></label>
+          <div className="contact-form-row">
+            <label>Email<input type="email" value={contactForm.email} onChange={(event) => setContactForm({ ...contactForm, email: event.target.value })} required /></label>
+            <label>Phone<input type="tel" value={contactForm.phone} onChange={(event) => setContactForm({ ...contactForm, phone: event.target.value })} required pattern="[0-9+() -]{8,20}" /></label>
+          </div>
+          <label>Message<textarea value={contactForm.message} onChange={(event) => setContactForm({ ...contactForm, message: event.target.value })} required minLength={10} rows={5} /></label>
+          <button type="submit">Send message <ArrowRight size={17} /></button>
+        </form>
+      </section>
+      <section className="contact-map-section" aria-labelledby="contact-map-heading">
+        <div className="contact-map-heading">
+          <div>
+            <p className="contact-eyebrow">OUR LOCATION</p>
+            <h2 id="contact-map-heading">Visit epiicFramez</h2>
+          </div>
+          <a href="https://www.google.com/maps/search/?api=1&query=No+8+Bharathiyar+Street+Government+Hospital+Opposite+Thirumangalam+Madurai+625706" target="_blank" rel="noreferrer">Open in Google Maps <ArrowRight size={15} /></a>
+        </div>
+        <iframe
+          title="epiicFramez location on Google Maps"
+          className="contact-map"
+          src="https://www.openstreetmap.org/export/embed.html?bbox=77.9750%2C9.8050%2C78.0150%2C9.8450&layer=mapnik&marker=9.8250%2C77.9950"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
+      </section>
+    </main>
+  );
+}
+
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   if (pathname === '/login05') return <AdminPage />;
@@ -295,6 +424,8 @@ function StorefrontApp() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   const collectionSlug = pathname.match(/^\/collections\/([a-z0-9-]+)$/)?.[1] || '';
   const isCartPage = pathname === '/cart';
+  const isAboutPage = pathname === '/about';
+  const isContactPage = pathname === '/contact';
   const isCustomPage = pathname === '/collections/customised';
   const fallbackCollection = fallbackCollectionPages[collectionSlug];
   const [storeCollections, setStoreCollections] = useState([...initialCollections, ...initialAdditionalCollections]);
@@ -652,8 +783,8 @@ function StorefrontApp() {
         <nav className={`brand-links ${menuOpen ? 'brand-links-open' : ''}`} id="site-navigation" aria-label="Site navigation">
           <a href={`${homePath}#home`} onClick={closeMenuOnMobile}>HOME</a>
           <a href={`${homePath}#collections`} onClick={closeMenuOnMobile}>PRODUCTS</a>
-          <a href={`${homePath}#about-epicframe`} onClick={closeMenuOnMobile}>ABOUT</a>
-          <button onClick={() => { closeMenuOnMobile(); showNotice('Thanks for getting in touch with EpicFramez!'); }}>CONTACT</button>
+          <a href="/about" onClick={closeMenuOnMobile}>ABOUT</a>
+          <a href="/contact" onClick={closeMenuOnMobile}>CONTACT</a>
         </nav>
         <div className="navbar-actions">
           <button aria-label="Search products or collections" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
@@ -709,7 +840,11 @@ function StorefrontApp() {
           )}
         </section>
       )}
-      {isCustomPage ? (
+      {isContactPage ? (
+        <ContactPage showNotice={showNotice} />
+      ) : isAboutPage ? (
+        <AboutPage />
+      ) : isCustomPage ? (
         <main className="custom-page">
           <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
             <a href="/">Home</a><span>/</span><a href="/#collections">Our Collections</a><span>/</span><strong>Customised</strong>
@@ -718,7 +853,7 @@ function StorefrontApp() {
             <img className="custom-page-image" src="/customised-calendar-collection.webp" alt="Customised calendar" />
             <div className="custom-page-form">
               <h1 id="custom-page-heading">Customised Calendar</h1>
-              <p className="custom-page-price">Size: 6" × 12" · ₹499.00 · Free delivery</p>
+              <p className="custom-page-price">Size: 6" × 12" · ₹349.00 · Free delivery</p>
               <label className="custom-field">Photo
                 <input type="file" accept="image/*" onChange={handleCustomPhoto} />
               </label>
@@ -871,7 +1006,7 @@ function StorefrontApp() {
               <a className="footer-social-icon footer-whatsapp-link" href="https://wa.me/919342706852" aria-label="WhatsApp EpicFramez" target="_blank" rel="noreferrer">
                 <WhatsAppIcon className="footer-whatsapp-logo" />
               </a>
-              <span className="footer-social-icon footer-instagram-icon" role="img" aria-label="Instagram">
+              <a className="footer-social-icon footer-instagram-icon" href="https://www.instagram.com/epiicframez/" target="_blank" rel="noreferrer" aria-label="EpicFramez on Instagram">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <defs>
                     <linearGradient id="instagram-gradient" x1="0" x2="1" y1="1" y2="0">
@@ -886,12 +1021,12 @@ function StorefrontApp() {
                   <circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" strokeWidth="1.8" />
                   <circle cx="17.4" cy="6.8" r="1" fill="#fff" />
                 </svg>
-              </span>
-              <span className="footer-social-icon footer-email-icon" role="img" aria-label="Email">
+              </a>
+              <a className="footer-social-icon footer-email-icon" href="mailto:epiicframez@gmail.com" aria-label="Email EpicFramez">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" />
                 </svg>
-              </span>
+              </a>
             </div>
           </div>
         </div>
@@ -908,7 +1043,7 @@ function StorefrontApp() {
           <section className="custom-modal" role="dialog" aria-modal="true" aria-labelledby="custom-modal-heading">
             <button className="custom-modal-close" type="button" onClick={closeCustomModal} aria-label="Close customisation form"><X size={18} /></button>
             <h2 id="custom-modal-heading">Customised Calendar</h2>
-            <p>Size: 6" × 12" · ₹499.00 · Free delivery</p>
+            <p>Size: 6" × 12" · ₹349.00 · Free delivery</p>
             <label className="custom-field">Photo
               <input type="file" accept="image/*" onChange={handleCustomPhoto} />
             </label>

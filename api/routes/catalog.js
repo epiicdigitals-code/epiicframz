@@ -3,6 +3,11 @@ import { getDatabase } from '../db.js';
 
 const router = Router();
 
+router.use((_request, response, next) => {
+  response.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  next();
+});
+
 function serialize(document) {
   const { _id, ...fields } = document;
   return { ...fields, id: _id.toString() };
