@@ -426,6 +426,7 @@ function StorefrontApp() {
   const isCartPage = pathname === '/cart';
   const isAboutPage = pathname === '/about';
   const isContactPage = pathname === '/contact';
+  const isReviewsPage = pathname === '/reviews';
   const isCustomPage = pathname === '/collections/customised';
   const fallbackCollection = fallbackCollectionPages[collectionSlug];
   const [storeCollections, setStoreCollections] = useState([...initialCollections, ...initialAdditionalCollections]);
@@ -437,6 +438,12 @@ function StorefrontApp() {
   const [customText, setCustomText] = useState('');
   const [customPhoto, setCustomPhoto] = useState('');
   const [customQuantity, setCustomQuantity] = useState(1);
+  const [reviews, setReviews] = useState([]);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ name: '', rating: 5, message: '' });
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState('');
   const [cart, setCart] = useState(readCart);
   const [checkoutDetails, setCheckoutDetails] = useState({ name: '', email: '', phone: '', address: '', state: '', city: '', postalCode: '' });
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -547,6 +554,18 @@ function StorefrontApp() {
   }, [collectionSlug]);
 
   useEffect(() => {
+    let active = true;
+    storefrontRequest('/api/reviews')
+      .then((nextReviews) => {
+        if (active) setReviews(nextReviews);
+      })
+      .catch(() => {
+        if (active) setReviews([]);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem('epicframe-cart', JSON.stringify(cart));
     } catch (error) {
@@ -557,6 +576,36 @@ function StorefrontApp() {
   function showNotice(message) {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 3500);
+  }
+
+  function openReviewModal() {
+    setReviewError('');
+    setReviewSuccess('');
+    setReviewModalOpen(true);
+  }
+
+  function closeReviewModal() {
+    if (!reviewLoading) setReviewModalOpen(false);
+  }
+
+  async function submitReview(event) {
+    event.preventDefault();
+    setReviewLoading(true);
+    setReviewError('');
+    setReviewSuccess('');
+    try {
+      const review = await storefrontRequest('/api/reviews', {
+        method: 'POST',
+        body: JSON.stringify(reviewForm),
+      });
+      setReviews((current) => [review, ...current]);
+      setReviewForm({ name: '', rating: 5, message: '' });
+      setReviewSuccess('Thank you! Your review has been published.');
+    } catch (error) {
+      setReviewError(error.message);
+    } finally {
+      setReviewLoading(false);
+    }
   }
 
   function addToCart(product) {
@@ -844,6 +893,33 @@ function StorefrontApp() {
         <ContactPage showNotice={showNotice} />
       ) : isAboutPage ? (
         <AboutPage />
+      ) : isReviewsPage ? (
+        <main className="reviews-page">
+          <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a><span>/</span><strong>Customer Reviews</strong>
+          </nav>
+          <header className="reviews-page-heading">
+            <p className="customer-reviews-eyebrow">CUSTOMER REVIEWS</p>
+            <h1>What customers say</h1>
+            <p>Real feedback shared by EpicFramez customers.</p>
+            <button type="button" onClick={openReviewModal}>Write a Review</button>
+          </header>
+          <div className="customer-review-grid reviews-page-grid">
+            {reviews.map((review) => (
+              <article className="customer-review-card" key={review.id}>
+                <div className="customer-review-stars" aria-label={`${review.rating} out of 5 stars`}>
+                  {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
+                </div>
+                <p>“{review.message}”</p>
+                <div className="customer-review-author">
+                  <span>{review.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span>
+                  <div><strong>{review.name}</strong><small>Verified review</small></div>
+                </div>
+              </article>
+            ))}
+          </div>
+          {!reviews.length && <div className="catalog-empty"><h2>No reviews yet</h2><p>Be the first customer to share your experience.</p></div>}
+        </main>
       ) : isCustomPage ? (
         <main className="custom-page">
           <nav className="collection-breadcrumbs" aria-label="Breadcrumb">
@@ -981,6 +1057,60 @@ function StorefrontApp() {
             )}
           </section>
         </>
+      )}
+      {!isReviewsPage && (
+      <section className="customer-reviews" aria-labelledby="customer-reviews-heading">
+        <div className="customer-reviews-heading">
+          <p className="customer-reviews-eyebrow">CUSTOMER REVIEWS</p>
+          <h2 id="customer-reviews-heading">Loved by our customers</h2>
+          <button className="write-review-button" type="button" onClick={openReviewModal}>Write a Review</button>
+        </div>
+        <div className="customer-review-grid">
+          {reviews.slice(0, 2).map((review) => (
+            <article className="customer-review-card" key={review.id}>
+              <div className="customer-review-stars" aria-label={`${review.rating} out of 5 stars`}>
+                {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
+              </div>
+              <p>“{review.message}”</p>
+              <div className="customer-review-author">
+                <span>{review.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span>
+                <div><strong>{review.name}</strong><small>Verified review</small></div>
+              </div>
+            </article>
+          ))}
+        </div>
+        {!reviews.length && <p className="customer-reviews-empty">No reviews yet. Be the first to share your experience.</p>}
+        <a className="see-all-reviews" href="/reviews">See All Reviews <ArrowRight size={16} /></a>
+      </section>
+      )}
+      {reviewModalOpen && (
+        <div className="review-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeReviewModal()}>
+          <section className="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-heading">
+            <button className="review-modal-close" type="button" onClick={closeReviewModal} aria-label="Close review form"><X size={18} /></button>
+            <p className="customer-reviews-eyebrow">YOUR EXPERIENCE</p>
+            <h2 id="review-modal-heading">Write a Review</h2>
+            <form onSubmit={submitReview}>
+              <label className="review-field">Name
+                <input value={reviewForm.name} onChange={(event) => setReviewForm({ ...reviewForm, name: event.target.value })} required minLength={2} maxLength={80} />
+              </label>
+              <fieldset className="review-rating-field">
+                <legend>Rating</legend>
+                {[1, 2, 3, 4, 5].map((rating) => (
+                  <label key={rating}>
+                    <input type="radio" name="rating" value={rating} checked={reviewForm.rating === rating} onChange={() => setReviewForm({ ...reviewForm, rating })} />
+                    <span aria-label={`${rating} star${rating > 1 ? 's' : ''}`}>{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <label className="review-field">Review
+                <textarea value={reviewForm.message} onChange={(event) => setReviewForm({ ...reviewForm, message: event.target.value })} required minLength={10} maxLength={1000} rows={5} />
+              </label>
+              {reviewError && <p className="review-error" role="alert">{reviewError}</p>}
+              {reviewSuccess && <p className="review-success" role="status">{reviewSuccess}</p>}
+              <button className="review-submit-button" type="submit" disabled={reviewLoading}>{reviewLoading ? 'Publishing…' : 'Publish Review'}</button>
+            </form>
+          </section>
+        </div>
       )}
       <footer className="site-footer" id="about-epicframe">
         <div className="site-footer-inner">

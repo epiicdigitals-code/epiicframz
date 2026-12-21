@@ -30,6 +30,7 @@ export async function seedCatalog() {
     database.collection('orders').createIndex({ orderNumber: 1 }, { unique: true }),
     database.collection('orders').createIndex({ razorpayOrderId: 1 }, { unique: true }),
     database.collection('orders').createIndex({ status: 1, createdAt: -1 }),
+    database.collection('reviews').createIndex({ approved: 1, createdAt: -1 }),
   ]);
 
   await collectionStore.deleteOne({ slug: 'corporate' });

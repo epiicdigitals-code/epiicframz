@@ -7,6 +7,7 @@ import authRouter from './routes/auth.js';
 import catalogRouter from './routes/catalog.js';
 import checkoutRouter from './routes/checkout.js';
 import eventsRouter from './routes/events.js';
+import reviewsRouter from './routes/reviews.js';
 import { seedCatalog } from './seed.js';
 
 const app = express();
@@ -24,6 +25,7 @@ app.get('/api/health', (_request, response) => {
 });
 app.use('/api/auth', authRouter);
 app.use('/api/events', eventsRouter);
+app.use('/api/reviews', reviewsRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/checkout', checkoutRouter);
