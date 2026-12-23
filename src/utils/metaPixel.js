@@ -1,4 +1,4 @@
-export const META_PIXEL_ID = '1697540905166932';
+export const META_PIXEL_ID = '1177201868044756';
 
 function canTrack() {
   return typeof window !== 'undefined' && typeof window.fbq === 'function';
