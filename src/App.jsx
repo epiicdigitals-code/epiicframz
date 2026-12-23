@@ -3,6 +3,13 @@ import { ArrowRight, Award, BadgeDollarSign, CheckCircle2, Gem, Heart, Headphone
 import AccountPage from './AccountPage.jsx';
 import AdminPage from './AdminPage.jsx';
 import { getProductSize, productSizes } from '../shared/productSizes.js';
+import {
+  trackMetaAddToCart,
+  trackMetaInitiateCheckout,
+  trackMetaPageView,
+  trackMetaPurchaseOnce,
+  trackMetaViewContent,
+} from './utils/metaPixel.js';
 
 const indiaStatesAndCities = {
   'Andaman and Nicobar Islands': ['Port Blair'],
@@ -193,7 +200,7 @@ function CollectionCard({ collection }) {
   );
 }
 
-function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
+function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority, isInCart }) {
   const selectedSize = productSizes[0];
   const cartProduct = {
     ...product,
@@ -201,6 +208,10 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
     sizeLabel: selectedSize.label,
     priceInPaise: selectedSize.priceInPaise,
   };
+
+  useEffect(() => {
+    trackMetaViewContent(cartProduct);
+  }, [product.id, product.name]);
 
   return (
     <article className="collection-product-card">
@@ -221,8 +232,8 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority }) {
             <button className="collection-buy-button" type="button" onClick={() => onBuyNow(cartProduct)}>
               Buy Now
             </button>
-            <button className="collection-add-button" type="button" aria-label={`Add ${product.name} to cart`} title="Add to Cart" onClick={() => onAddToCart(cartProduct)}>
-              <ShoppingCart size={15} aria-hidden="true" /><span className="collection-add-label"> Add to Cart</span>
+            <button className="collection-add-button" type="button" disabled={isInCart} aria-label={isInCart ? `${product.name} is already in your cart` : `Add ${product.name} to cart`} title={isInCart ? 'Already in your cart' : 'Add to Cart'} onClick={() => onAddToCart(cartProduct)}>
+              <ShoppingCart size={15} aria-hidden="true" /><span className="collection-add-label">{isInCart ? ' Already in Cart' : ' Add to Cart'}</span>
             </button>
           </div>
         </div>
@@ -415,6 +426,9 @@ function ContactPage({ showNotice }) {
 
 function App() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  useEffect(() => {
+    trackMetaPageView(pathname);
+  }, [pathname]);
   if (pathname === '/login05') return <AdminPage />;
   if (pathname === '/account') return <AccountPage />;
   return <StorefrontApp />;
@@ -450,6 +464,7 @@ function StorefrontApp() {
   const [checkoutError, setCheckoutError] = useState('');
   const [checkoutSuccess, setCheckoutSuccess] = useState('');
   const [notice, setNotice] = useState('');
+  const [removeConfirm, setRemoveConfirm] = useState(null);
   const [menuOpen, setMenuOpen] = useState(() => window.matchMedia('(min-width: 801px)').matches);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -613,6 +628,16 @@ function StorefrontApp() {
       showNotice('This preview product is not available for checkout yet.');
       return;
     }
+    const alreadyInCart = cart.some((item) =>
+      item.productId === product.id &&
+      item.sizeId === product.sizeId &&
+      `${item.customText || ''}:${item.customPhoto || ''}` === `${product.customText || ''}:${product.customPhoto || ''}`
+    );
+    if (alreadyInCart) {
+      showNotice('Already in your cart.');
+      return;
+    }
+    trackMetaAddToCart(product);
     setCart((items) => addProductToCart(items, product));
     showNotice(`${product.name} added to your cart.`);
   }
@@ -622,7 +647,18 @@ function StorefrontApp() {
       showNotice('This preview product is not available for checkout yet.');
       return;
     }
+    const alreadyInCart = cart.some((item) =>
+      item.productId === product.id &&
+      item.sizeId === product.sizeId &&
+      `${item.customText || ''}:${item.customPhoto || ''}` === `${product.customText || ''}:${product.customPhoto || ''}`
+    );
+    if (alreadyInCart) {
+      showNotice('Already in your cart.');
+      window.location.assign('/cart');
+      return;
+    }
 
+    trackMetaAddToCart(product);
     const updatedCart = addProductToCart(cart, product);
     try {
       window.localStorage.setItem('epicframe-cart', JSON.stringify(updatedCart));
@@ -695,6 +731,16 @@ function StorefrontApp() {
       showNotice('Customised checkout is not available yet.');
       return;
     }
+    const alreadyInCart = cart.some((item) =>
+      item.productId === product.id &&
+      item.sizeId === product.sizeId &&
+      `${item.customText || ''}:${item.customPhoto || ''}` === `${product.customText || ''}:${product.customPhoto || ''}`
+    );
+    if (alreadyInCart) {
+      showNotice('Already in your cart.');
+      setCustomModalOpen(false);
+      return;
+    }
     const updatedCart = addProductToCart(cart, product);
     try {
       window.localStorage.setItem('epicframe-cart', JSON.stringify(updatedCart));
@@ -705,6 +751,7 @@ function StorefrontApp() {
     }
     setCart(updatedCart);
     setCustomModalOpen(false);
+    trackMetaAddToCart(product);
     showNotice('Customised calendar added to your cart.');
     if (goToCart) window.location.assign('/cart');
   }
@@ -717,6 +764,8 @@ function StorefrontApp() {
 
   function removeFromCart(productId, sizeId) {
     setCart((items) => items.filter((item) => item.productId !== productId || item.sizeId !== sizeId));
+    setRemoveConfirm(null);
+    showNotice('Item removed from your cart.');
   }
 
   async function beginCheckout(event) {
@@ -728,6 +777,7 @@ function StorefrontApp() {
     setCheckoutLoading(true);
     setCheckoutError('');
     try {
+      trackMetaInitiateCheckout(cart, cartTotalInPaise);
       const paymentOrder = await storefrontRequest('/api/checkout/orders', {
         method: 'POST',
         body: JSON.stringify({
@@ -763,6 +813,12 @@ function StorefrontApp() {
               method: 'POST',
               body: JSON.stringify({ appOrderId: paymentOrder.appOrderId, ...paymentResponse }),
             });
+            trackMetaPurchaseOnce(
+              paymentOrder.appOrderId,
+              paymentOrder.items,
+              paymentOrder.amount,
+              verified.orderNumber,
+            );
             setCart([]);
             setCheckoutSuccess(`Payment received. Your order number is ${verified.orderNumber}.`);
           } catch (error) {
@@ -966,6 +1022,7 @@ function StorefrontApp() {
                 product={product}
                 onAddToCart={addToCart}
                 onBuyNow={buyNow}
+                isInCart={cart.some((item) => item.productId === product.id && item.sizeId === productSizes[0].id)}
                 isPriority={index === 0}
               />
             ))}
@@ -987,7 +1044,7 @@ function StorefrontApp() {
                 {cart.map((item) => (
                   <article className="cart-item" key={`${item.productId}-${item.sizeId}`}>
                     <img src={item.customPhoto || item.image} alt={item.name} loading="lazy" decoding="async" />
-                    <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free delivery</span>{item.customText && <span className="cart-custom-text">Text: {item.customText}</span>}<div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button onClick={() => removeFromCart(item.productId, item.sizeId)}>Remove</button></div></div>
+                    <div className="cart-item-details"><h3>{item.name}</h3><span>{item.sizeLabel} · {formatMoney(item.priceInPaise)} each · Free delivery</span>{item.customText && <span className="cart-custom-text">Text: {item.customText}</span>}<div className="cart-item-controls"><label>Qty <select value={item.quantity} onChange={(event) => changeQuantity(item.productId, item.sizeId, event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label><button type="button" onClick={() => setRemoveConfirm(item)}>Remove</button></div></div>
                     <strong className="cart-item-total">{formatMoney(item.priceInPaise * item.quantity)}</strong>
                   </article>
                 ))}
@@ -1037,6 +1094,7 @@ function StorefrontApp() {
                   product={product}
                   onAddToCart={addToCart}
                   onBuyNow={buyNow}
+                  isInCart={cart.some((item) => item.productId === product.id && item.sizeId === productSizes[0].id)}
                   isPriority={index < 3}
                 />
               ))}
@@ -1194,6 +1252,22 @@ function StorefrontApp() {
         </div>
       )}
       {notice && <div className="toast" role="status"><Sparkles size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss message"><X size={14} /></button></div>}
+      {removeConfirm && (
+        <div
+          className="remove-confirm-backdrop"
+          role="presentation"
+          onMouseDown={(event) => event.target === event.currentTarget && setRemoveConfirm(null)}
+        >
+          <section className="remove-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="remove-confirm-heading">
+            <h2 id="remove-confirm-heading">Remove this item?</h2>
+            <p>“{removeConfirm.name}” will be removed from your cart.</p>
+            <div className="remove-confirm-actions">
+              <button type="button" className="remove-confirm-no" onClick={() => setRemoveConfirm(null)}>No</button>
+              <button type="button" className="remove-confirm-yes" onClick={() => removeFromCart(removeConfirm.productId, removeConfirm.sizeId)}>Yes, remove</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

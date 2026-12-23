@@ -635,6 +635,14 @@ button { cursor: pointer; }
 .toast { z-index: 60; position: fixed; right: 24px; bottom: 22px; display: flex; align-items: center; gap: 9px; max-width: min(390px, calc(100vw - 32px)); padding: 12px 14px; background: #26251f; color: #fff; border-radius: 8px; box-shadow: 0 8px 24px #0002; font-size: 11px; animation: toast-in .2s ease-out; }
 .toast > svg { flex: 0 0 auto; color: #f4dc29; }
 .toast button { margin-left: 5px; padding: 2px; color: #aaa; border: 0; background: none; }
+.remove-confirm-backdrop { position: fixed; z-index: 1100; inset: 0; display: grid; place-items: center; padding: 18px; background: #201f19a6; backdrop-filter: blur(3px); }
+.remove-confirm-modal { width: min(390px, 100%); padding: 24px; border: 1px solid #eeede6; border-radius: 12px; background: #fff; box-shadow: 0 18px 60px #17160f30; animation: modal-in .18s ease-out; }
+.remove-confirm-modal h2 { margin: 0 0 8px; color: #28271f; font-family: Manrope, sans-serif; font-size: 20px; }
+.remove-confirm-modal p { margin: 0; color: #77756b; font-size: 12px; line-height: 1.55; }
+.remove-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.remove-confirm-actions button { min-height: 38px; padding: 0 14px; border-radius: 6px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.remove-confirm-no { border: 1px solid #e9e8e0; background: #fff; color: #77756b; }
+.remove-confirm-yes { border: 1px solid #d53b3b; background: #d94a4a; color: #fff; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: #201f19a6; backdrop-filter: blur(3px); }
 .event-modal { width: min(440px, 100%); background: #fff; border: 1px solid #eeede6; border-radius: 12px; padding: 24px; box-shadow: 0 18px 60px #17160f30; animation: modal-in .18s ease-out; }
