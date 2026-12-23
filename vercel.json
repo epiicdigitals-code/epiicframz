@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/google80d18df3ff183bbc.html",
+      "destination": "/google80d18df3ff183bbc.html"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://epicframez-api.onrender.com/api/:path*"
     },
