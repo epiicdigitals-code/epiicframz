@@ -420,6 +420,7 @@ function StorefrontApp() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   const collectionSlug = pathname.match(/^\/collections\/([a-z0-9-]+)$/)?.[1] || '';
   const isCartPage = pathname === '/cart';
+  const isTrackPage = pathname === '/track';
   const isAboutPage = pathname === '/about';
   const isContactPage = pathname === '/contact';
   const isReviewsPage = pathname === '/reviews';
@@ -445,6 +446,10 @@ function StorefrontApp() {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [checkoutSuccess, setCheckoutSuccess] = useState('');
+  const [trackForm, setTrackForm] = useState({ orderNumber: '', customerName: '' });
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState('');
+  const [trackedOrder, setTrackedOrder] = useState(null);
   const [notice, setNotice] = useState('');
   const [removeConfirm, setRemoveConfirm] = useState(null);
   const [menuOpen, setMenuOpen] = useState(() => window.matchMedia('(min-width: 801px)').matches);
@@ -781,6 +786,24 @@ function StorefrontApp() {
     showNotice('Item removed from your cart.');
   }
 
+  async function trackOrder(event) {
+    event.preventDefault();
+    setTrackLoading(true);
+    setTrackError('');
+    setTrackedOrder(null);
+    try {
+      const result = await storefrontRequest('/api/checkout/track', {
+        method: 'POST',
+        body: JSON.stringify(trackForm),
+      });
+      setTrackedOrder(result);
+    } catch (error) {
+      setTrackError(error.message);
+    } finally {
+      setTrackLoading(false);
+    }
+  }
+
   async function beginCheckout(event) {
     event.preventDefault();
     if (hasPreviewItems) {
@@ -901,6 +924,7 @@ function StorefrontApp() {
         <nav className={`brand-links ${menuOpen ? 'brand-links-open' : ''}`} id="site-navigation" aria-label="Site navigation">
           <a href={`${homePath}#home`} onClick={closeMenuOnMobile}>HOME</a>
           <a href={`${homePath}#collections`} onClick={closeMenuOnMobile}>PRODUCTS</a>
+          <a href="/track" onClick={closeMenuOnMobile}>TRACK ORDER</a>
           <a href="/about" onClick={closeMenuOnMobile}>ABOUT</a>
           <a href="/contact" onClick={closeMenuOnMobile}>CONTACT</a>
         </nav>
@@ -1042,12 +1066,41 @@ function StorefrontApp() {
           </div>
           {!collectionProducts.length && <div className="catalog-empty"><h2>Products coming soon</h2><p>We are preparing this collection. Please check back soon.</p></div>}
         </main>
+      ) : isTrackPage ? (
+        <main className="cart-page track-page">
+          <nav className="collection-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><strong>Track order</strong></nav>
+          <header className="cart-page-heading"><p className="eyebrow">EPICFRAMEZ ORDERS</p><h1>Track your order</h1><p>Enter your order number and the customer name used at checkout.</p></header>
+          <section className="track-layout">
+            <form className="track-form" onSubmit={trackOrder}>
+              <label>Order number<input value={trackForm.orderNumber} onChange={(event) => setTrackForm({ ...trackForm, orderNumber: event.target.value })} placeholder="EF179..." required /></label>
+              <label>Customer name<input value={trackForm.customerName} onChange={(event) => setTrackForm({ ...trackForm, customerName: event.target.value })} placeholder="Name used at checkout" required /></label>
+              {trackError && <p className="checkout-error" role="alert">{trackError}</p>}
+              <button type="submit" className="checkout-submit-button" disabled={trackLoading}>{trackLoading ? 'Finding order…' : 'Track order'}</button>
+            </form>
+            {trackedOrder && (
+              <article className="track-result">
+                <div className="track-result-heading"><div><p>ORDER</p><h2>{trackedOrder.orderNumber}</h2></div><strong>{trackedOrder.fulfillmentStatus}</strong></div>
+                <div className="track-steps">
+                  {['processing', 'shipped', 'delivered'].map((status, index) => {
+                    const currentIndex = ['processing', 'shipped', 'delivered'].indexOf(trackedOrder.fulfillmentStatus);
+                    return <div className={index <= currentIndex ? 'track-step track-step-active' : 'track-step'} key={status}><span>{index + 1}</span><strong>{status}</strong></div>;
+                  })}
+                </div>
+                {trackedOrder.items.map((item, index) => <p className="track-item" key={`${item.name}-${index}`}><strong>{item.name}</strong><span>{item.sizeLabel} · Qty {item.quantity}</span></p>)}
+                {(trackedOrder.carrier || trackedOrder.trackingNumber) && (
+                  <div className="track-shipping"><strong>{trackedOrder.carrier || 'Carrier'}</strong><span>{trackedOrder.trackingNumber}</span></div>
+                )}
+                {trackedOrder.trackingUrl && <a className="track-link" href={trackedOrder.trackingUrl} target="_blank" rel="noreferrer">Open carrier tracking page</a>}
+              </article>
+            )}
+          </section>
+        </main>
       ) : isCartPage ? (
         <main className="cart-page">
           <nav className="collection-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><strong>Your cart</strong></nav>
           <header className="cart-page-heading"><p className="eyebrow">EPICFRAMEZ CHECKOUT</p><h1>Your cart</h1><p>Review your favourites and enter delivery details to continue.</p></header>
           {checkoutSuccess ? (
-            <section className="checkout-success"><CheckCircle2 size={32} /><h2>Thank you for your order!</h2><p>{checkoutSuccess}</p><a href="/">Continue shopping</a></section>
+            <section className="checkout-success"><CheckCircle2 size={32} /><h2>Thank you for your order!</h2><p>{checkoutSuccess}</p><a href="/track">Track your order</a><a href="/">Continue shopping</a></section>
           ) : cart.length === 0 ? (
             <section className="cart-empty"><ShoppingCart size={30} /><h2>Your cart is waiting</h2><p>Add a published product to get started.</p><a href="/#collections">Explore collections</a></section>
           ) : (

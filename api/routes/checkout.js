@@ -77,6 +77,44 @@ function validCustomer(customer) {
     typeof customer.postalCode === 'string' && /^[A-Za-z0-9 -]{4,12}$/.test(customer.postalCode);
 }
 
+router.post('/track', async (request, response, next) => {
+  try {
+    const orderNumber = typeof request.body?.orderNumber === 'string' ? request.body.orderNumber.trim().toUpperCase() : '';
+    const customerName = typeof request.body?.customerName === 'string' ? request.body.customerName.trim().toLowerCase() : '';
+    if (!/^EF[A-Za-z0-9-]{8,40}$/i.test(orderNumber) || customerName.length < 2) {
+      return response.status(400).json({ message: 'Enter a valid order number and customer name.' });
+    }
+
+    const order = await getDatabase().collection('orders').findOne({
+      orderNumber,
+      status: 'paid',
+    });
+    if (!order || order.customer?.name?.trim().toLowerCase() !== customerName) {
+      return response.status(404).json({ message: 'No matching paid order was found.' });
+    }
+
+    response.json({
+      orderNumber: order.orderNumber,
+      customerName: order.customer.name,
+      status: order.status,
+      fulfillmentStatus: order.fulfillmentStatus || 'processing',
+      fulfillmentHistory: order.fulfillmentHistory || [],
+      carrier: order.carrier || '',
+      trackingNumber: order.trackingNumber || '',
+      trackingUrl: order.trackingUrl || '',
+      amountInPaise: order.amountInPaise,
+      items: (order.items || []).map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        sizeLabel: item.sizeLabel,
+      })),
+      paidAt: order.paidAt,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/orders', async (request, response, next) => {
   try {
     const keyId = process.env.RAZORPAY_KEY_ID?.trim();
