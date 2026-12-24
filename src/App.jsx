@@ -998,7 +998,7 @@ function StorefrontApp() {
             <img className="custom-page-image" src="/customised-calendar-collection.webp" alt="Customised calendar" />
             <div className="custom-page-form">
               <h1 id="custom-page-heading">Customised Calendar</h1>
-              <p className="custom-page-price">Size: 6" × 12" · ₹349.00 · Free delivery</p>
+              <p className="custom-page-price">Size: 6" × 12" · {formatMoney(customProduct?.priceInPaise)} · Free delivery</p>
               <label className="custom-field">Photo
                 <input type="file" accept="image/*" onChange={handleCustomPhoto} />
               </label>
@@ -1244,7 +1244,7 @@ function StorefrontApp() {
           <section className="custom-modal" role="dialog" aria-modal="true" aria-labelledby="custom-modal-heading">
             <button className="custom-modal-close" type="button" onClick={closeCustomModal} aria-label="Close customisation form"><X size={18} /></button>
             <h2 id="custom-modal-heading">Customised Calendar</h2>
-            <p>Size: 6" × 12" · ₹349.00 · Free delivery</p>
+            <p>Size: 6" × 12" · {formatMoney(customProduct?.priceInPaise)} · Free delivery</p>
             <label className="custom-field">Photo
               <input type="file" accept="image/*" onChange={handleCustomPhoto} />
             </label>
