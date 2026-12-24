@@ -25,6 +25,10 @@
       "destination": "/"
     },
     {
+      "source": "/track",
+      "destination": "/"
+    },
+    {
       "source": "/login05",
       "destination": "/"
     },
