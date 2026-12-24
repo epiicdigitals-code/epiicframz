@@ -13,7 +13,7 @@ const initialCollections = [
 
 const initialProducts = [
   { name: 'Customised Frame Calendar', slug: 'customised-frame-calendar', collectionSlug: 'customised', image: '/customised-calendar-collection.webp', priceInPaise: 34900, active: true },
-  { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.webp', priceInPaise: 34900, active: true },
+  { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.png', priceInPaise: 34900, active: true },
   { name: 'Yaamiruka Bayam Yen Frame Calendar', slug: 'yaamiruka-bayam-yen-frame-calendar', collectionSlug: 'devotional', image: '/yaamiruka-bayam-yen-frame-calendar.webp', priceInPaise: 34900, active: true },
   { name: 'Raja Alangaram Murugan Frame Calendar', slug: 'raja-alangaram-murugan-frame-calendar', collectionSlug: 'devotional', image: '/raja-alangaram-murugan-frame-calendar.webp', priceInPaise: 34900, active: true },
 ];
