@@ -12,6 +12,7 @@ const initialCollections = [
 ];
 
 const initialProducts = [
+  { name: 'Vijay 2027 Frame Calendar', slug: 'vijay-2027-frame-calendar', collectionSlug: 'cinema', image: '/vijay-2027-frame-calendar.webp', priceInPaise: 34900, active: true },
   { name: 'Customised Frame Calendar', slug: 'customised-frame-calendar', collectionSlug: 'customised', image: '/customised-calendar-collection.webp', priceInPaise: 34900, active: true },
   { name: 'Thirupathi Frame Calendar', slug: 'thirupathi-frame-calendar', collectionSlug: 'devotional', image: '/thirupathi-frame-calendar.webp', priceInPaise: 34900, active: true },
   { name: 'Yaamiruka Bayam Yen Frame Calendar', slug: 'yaamiruka-bayam-yen-frame-calendar', collectionSlug: 'devotional', image: '/yaamiruka-bayam-yen-frame-calendar.webp', priceInPaise: 34900, active: true },
@@ -34,7 +35,6 @@ export async function seedCatalog() {
   ]);
 
   await collectionStore.deleteOne({ slug: 'corporate' });
-  await productStore.deleteOne({ slug: 'vijay-2027-frame-calendar' });
 
   await Promise.all(initialCollections.map((collection) => collectionStore.updateOne(
     { slug: collection.slug },
