@@ -55,8 +55,9 @@ export async function seedCatalog() {
         updatedAt: new Date(),
       },
       $setOnInsert: {
-        ...product,
-        description: '',
+        slug: product.slug,
+        priceInPaise: product.priceInPaise,
+        active: product.active,
         createdAt: new Date(),
       },
     },
