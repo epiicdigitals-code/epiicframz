@@ -136,7 +136,7 @@ router.post('/orders', async (request, response, next) => {
         widthInches: size.widthInches,
         heightInches: size.heightInches,
         quantity,
-        priceInPaise: size.priceInPaise,
+        priceInPaise: product.priceInPaise,
         courierChargeInPaise: 0,
       };
     });

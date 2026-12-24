@@ -47,8 +47,18 @@ export async function seedCatalog() {
   await Promise.all(initialProducts.map((product) => productStore.updateOne(
     { slug: product.slug },
     {
-      $set: { ...product, description: '', updatedAt: new Date() },
-      $setOnInsert: { createdAt: new Date() },
+      $set: {
+        name: product.name,
+        collectionSlug: product.collectionSlug,
+        image: product.image,
+        description: '',
+        updatedAt: new Date(),
+      },
+      $setOnInsert: {
+        ...product,
+        description: '',
+        createdAt: new Date(),
+      },
     },
     { upsert: true },
   )));

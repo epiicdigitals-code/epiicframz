@@ -87,7 +87,7 @@ function readCart() {
     return Array.isArray(storedCart)
       ? storedCart.map((item) => {
           const size = getProductSize(item.sizeId) || productSizes[0];
-          return { ...item, sizeId: size.id, sizeLabel: size.label, priceInPaise: size.priceInPaise };
+          return { ...item, sizeId: size.id, sizeLabel: size.label };
         })
       : [];
   } catch (error) {
@@ -133,20 +133,9 @@ function addProductToCart(items, product) {
 }
 
 async function storefrontRequest(path, options = {}) {
-  const isCatalogGet = !options.method && path.startsWith('/api/catalog/');
-  const catalogCacheKey = `epicframe-catalog:${path}`;
-  if (isCatalogGet) {
-    try {
-      const cached = JSON.parse(window.sessionStorage.getItem(catalogCacheKey) || 'null');
-      if (cached && Date.now() - cached.time < 5 * 60 * 1000) {
-        return cached.payload;
-      }
-    } catch {
-      // Ignore unavailable or invalid session storage.
-    }
-  }
   const response = await fetch(path, {
     credentials: 'same-origin',
+    cache: 'no-store',
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
@@ -156,13 +145,6 @@ async function storefrontRequest(path, options = {}) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(payload.message || `The service returned ${response.status}.`);
-  }
-  if (isCatalogGet) {
-    try {
-      window.sessionStorage.setItem(catalogCacheKey, JSON.stringify({ time: Date.now(), payload }));
-    } catch {
-      // Catalog caching is optional.
-    }
   }
   return payload;
 }
@@ -206,7 +188,7 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority, isI
     ...product,
     sizeId: selectedSize.id,
     sizeLabel: selectedSize.label,
-    priceInPaise: selectedSize.priceInPaise,
+    priceInPaise: product.priceInPaise,
   };
 
   useEffect(() => {
@@ -226,7 +208,7 @@ function CollectionProductCard({ product, onAddToCart, onBuyNow, isPriority, isI
         <h2>{product.name}</h2>
         <p className="collection-product-size">Size: {selectedSize.label}</p>
         <div className="collection-product-purchase">
-          <strong>{formatMoney(selectedSize.priceInPaise)}</strong>
+          <strong>{formatMoney(product.priceInPaise)}</strong>
           <span className="collection-product-shipping">Free delivery</span>
           <div className="collection-product-actions">
             <button className="collection-buy-button" type="button" onClick={() => onBuyNow(cartProduct)}>
@@ -505,67 +487,98 @@ function StorefrontApp() {
 
   useEffect(() => {
     let active = true;
-    storefrontRequest('/api/catalog/collections')
-      .then((catalogCollections) => {
-        if (active) {
-          setStoreCollections(catalogCollections
-            .filter((collection) => !['devotional', 'cinema', 'leaders', 'corporate', 'customised'].includes(collection.slug))
-            .map((collection) => ({
-              ...collection,
-              href: `/collections/${collection.slug}`,
-            })));
-        }
-      })
-      .catch((error) => {
-        if (active) console.error('Could not load catalog collections:', error);
-      });
-    return () => { active = false; };
+    const loadCollections = () => {
+      storefrontRequest('/api/catalog/collections')
+        .then((catalogCollections) => {
+          if (active) {
+            setStoreCollections(catalogCollections
+              .filter((collection) => !['devotional', 'cinema', 'leaders', 'corporate', 'customised'].includes(collection.slug))
+              .map((collection) => ({
+                ...collection,
+                href: `/collections/${collection.slug}`,
+              })));
+          }
+        })
+        .catch((error) => {
+          if (active) console.error('Could not load catalog collections:', error);
+        });
+    };
+    loadCollections();
+    const refreshTimer = window.setInterval(loadCollections, 30000);
+    const refreshOnFocus = () => {
+      if (document.visibilityState === 'visible') loadCollections();
+    };
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
   }, []);
 
   useEffect(() => {
     let active = true;
-    storefrontRequest('/api/catalog/products')
-      .then((products) => {
-        if (active) {
-          setSearchProducts(products.filter((product) => product.slug !== 'customised-frame-calendar'));
-          const foundCustom = products.find((product) => product.slug === 'customised-frame-calendar');
-          setCustomProduct(foundCustom || null);
-          const featuredProducts = products.filter((product) =>
-            ['cinema', 'devotional'].includes(product.collectionSlug) &&
-            product.slug !== 'customised-frame-calendar');
-          if (featuredProducts.length > 0) {
-            const publishedNames = new Set(featuredProducts.map((product) => product.name));
-            setHomeProducts([
-              ...featuredProducts,
-              ...cinemaProducts.filter((product) => !publishedNames.has(product.name)),
-              ...devotionalProducts.filter((product) => !publishedNames.has(product.name)),
-            ]);
+    const loadProducts = () => {
+      storefrontRequest('/api/catalog/products')
+        .then((products) => {
+          if (active) {
+            const productsById = new Map(products.map((product) => [product.id, product]));
+            setCart((items) => items.flatMap((item) => {
+              const product = productsById.get(item.productId);
+              return product
+                ? [{ ...item, name: product.name, image: product.image, priceInPaise: product.priceInPaise }]
+                : [];
+            }));
+            setSearchProducts(products.filter((product) => product.slug !== 'customised-frame-calendar'));
+            const foundCustom = products.find((product) => product.slug === 'customised-frame-calendar');
+            setCustomProduct(foundCustom || null);
+            setHomeProducts(products.filter((product) => product.slug !== 'customised-frame-calendar'));
           }
-        }
-      })
-      .catch((error) => {
-        if (active) console.error('Could not load catalog products for search:', error);
-      });
-    return () => { active = false; };
+        })
+        .catch((error) => {
+          if (active) console.error('Could not load catalog products for search:', error);
+        });
+    };
+    loadProducts();
+    const refreshTimer = window.setInterval(loadProducts, 30000);
+    const refreshOnFocus = () => {
+      if (document.visibilityState === 'visible') loadProducts();
+    };
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
   }, []);
 
   useEffect(() => {
     if (!collectionSlug) return undefined;
     let active = true;
     const fallbackProducts = fallbackCollection?.products || [];
-    storefrontRequest(`/api/catalog/collections/${collectionSlug}/products`)
-      .then((products) => {
-        if (active) {
-          setCollectionProducts(products);
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          setCollectionProducts(fallbackProducts);
-          console.error(`Could not load products for collection "${collectionSlug}":`, error);
-        }
-      });
-    return () => { active = false; };
+    const loadCollectionProducts = () => {
+      storefrontRequest(`/api/catalog/collections/${collectionSlug}/products`)
+        .then((products) => {
+          if (active) setCollectionProducts(products);
+        })
+        .catch((error) => {
+          if (active) {
+            setCollectionProducts(fallbackProducts);
+            console.error(`Could not load products for collection "${collectionSlug}":`, error);
+          }
+        });
+    };
+    loadCollectionProducts();
+    const refreshTimer = window.setInterval(loadCollectionProducts, 30000);
+    const refreshOnFocus = () => {
+      if (document.visibilityState === 'visible') loadCollectionProducts();
+    };
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
   }, [collectionSlug]);
 
   useEffect(() => {
@@ -714,7 +727,7 @@ function StorefrontApp() {
       ...customProduct,
       sizeId: size.id,
       sizeLabel: size.label,
-      priceInPaise: size.priceInPaise,
+      priceInPaise: customProduct.priceInPaise,
       customText: customText.trim(),
       customPhoto,
       quantity: customQuantity,

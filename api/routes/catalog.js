@@ -4,7 +4,7 @@ import { getDatabase } from '../db.js';
 const router = Router();
 
 router.use((_request, response, next) => {
-  response.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  response.set('Cache-Control', 'no-store');
   next();
 });
 
