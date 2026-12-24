@@ -25,3 +25,7 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      - key: META_PIXEL_ID
+        value: 1177201868044756
+      - key: META_ACCESS_TOKEN
+        sync: false
